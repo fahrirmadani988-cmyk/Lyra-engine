@@ -1,0 +1,78 @@
+name: Lyra Engine
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - if: runner.os == 'Linux'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - if: runner.os == 'Linux'
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          bash tools/android.sh
+          unzip -p build/LyraEngine.apk assets/index.html | cmp - dist/index.html
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging build/LyraEngine.apk > build/manifest.txt
+          grep -F "application-label:'Lyra Engine'" build/manifest.txt
+          grep -F "package: name='id.lyra.engine'" build/manifest.txt
+      - if: runner.os == 'Windows'
+        run: |
+          cargo build --release --locked --manifest-path windows/Cargo.toml
+          Compress-Archive -Path windows/target/release/lyraengine.exe, README.md -DestinationPath LyraEngine-Windows.zip
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
+        with:
+          name: LyraEngine-Android
+          path: build/LyraEngine.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: LyraEngine-Windows
+          path: LyraEngine-Windows.zip
+          if-no-files-found: error
+  release:
+    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+          path: release
+      - name: Publish verified packages
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          sha256sum LyraEngine.apk LyraEngine-Windows.zip > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Lyra Engine $GITHUB_REF_NAME" \
+            --notes "Editor 3D Lyra Engine. Android 8+ memakai APK uji bertanda tangan debug. Windows x64 memerlukan WebView2. Simpan proyek lama ke file sebelum memasang. [Buka editor web](https://lyra-engine.vercel.app/)." \
+            LyraEngine.apk LyraEngine-Windows.zip SHA256SUMS.txt

@@ -1,0 +1,13 @@
+/target/
+/windows/target/
+/dist/
+/node_modules/
+/build/
+*.jks
+*.keystore
+*.idsig
+*.apk
+*.exe
+.DS_Store
+/output/
+/packages/
