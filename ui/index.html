@@ -1,26 +1,281 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; img-src blob: data:; font-src data:; connect-src https://lyra-engine.vercel.app http://127.0.0.1:*">
-<title>Lyra Engine</title><style>/*STYLE*/</style></head><body>
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Jabar Asisten</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--paper:#faf8f3;--ink:#202f2e;--muted:#636b65;--rust:#af401d;--line:#dfded5;--cream:#efede6}
+html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+body{max-width:690px;margin:auto;display:flex;flex-direction:column}
+button,input,textarea{font:inherit;color:inherit}button{border:none;padding:0;background:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;text-align:left}
+button:active{transform:scale(.97);opacity:.78}button:disabled{opacity:.48}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header,footer{flex:none}header,.bar,.option,.suggest,.actions,.brand,.composer,.speaker{display:flex;align-items:center}
+header{padding:12px 16px 8px 22px;gap:4px}.brand{font-size:17px;font-weight:650;letter-spacing:-.7px;gap:10px;margin-right:auto}
+.mark{display:flex;justify-content:center;align-items:center;background:var(--rust);width:33px;height:33px;border-radius:50%;color:white}
+.mark svg{stroke-width:2.3}
+.circle{width:44px;height:44px;border-radius:50%;flex:none}
+main{overflow:auto;flex:1;display:flex;flex-direction:column;overscroll-behavior:contain}
+#home{margin:auto 0;flex:none;padding:6px 0 12px}
+#view{width:100%;height:clamp(122px,28vh,265px);display:block}
+.intro{text-align:center;padding:20px 12px 0}
+h1,h2,p,h3{margin:0}h1,h2{font:normal clamp(34px,9.6vw,48px)/1.1 Georgia,'Noto Serif',serif;letter-spacing:-1.7px}
+.intro p{font-size:15px;color:var(--muted);margin-top:8px}
+.choices{margin:clamp(18px,5vh,50px) 26px 0}
+.suggest,.option{width:100%;gap:14px;justify-content:flex-start;min-height:56px;padding:12px 0;font-size:15px;font-weight:500}
+.suggest+.suggest,.option+.option{border-top:1px solid var(--line)}
+.suggest svg:first-child,.option svg:first-child{color:var(--rust)}
+.suggest svg:last-child,.option>svg:last-child{margin-left:auto;width:17px;color:var(--muted)}
+footer{padding:10px 16px 18px}
+.composer{border:1px solid #d6d4cb;border-radius:31px;background:#fffefa;padding:7px;gap:4px;box-shadow:0 4px 13px #453b2910}
+textarea{width:100%;min-width:0;padding:9px 0;background:none;resize:none;line-height:24px;max-height:115px;outline:0;border:none}
+textarea::placeholder{color:#777971}.primary{background:var(--rust);color:white}
+[hidden]{display:none!important}
+.sheet{position:fixed;inset:0;z-index:2;background:var(--paper);max-width:690px;margin:auto;overflow:auto;padding:8px 24px 32px}
+.bar{margin:0 -12px 10px;justify-content:space-between}
+.bar b{font-size:15px}.bar:after{content:"";width:44px}
+h2{font-size:34px;margin:14px 0}h3{margin:26px 0 5px;color:var(--rust);font-size:12px;letter-spacing:1.5px;text-transform:uppercase}
+small,.note,.speaker{color:var(--muted);font-weight:400;font-size:13px;line-height:1.55;display:block}
+.option>span{flex:1}.option i{flex:none;display:block;border-radius:20px;background:#cbcfc7;width:42px;padding:3px}
+.option i:before{display:block;content:'';border-radius:50%;width:19px;height:19px;background:white}
+.option i.active{background:#326659}.option i.active:before{margin-left:auto}
+.big{display:flex;justify-content:center;min-height:52px;border-radius:28px;margin-top:20px;width:100%;font-weight:550;gap:10px}
+#report{white-space:pre-line;overflow-wrap:anywhere;padding:18px;background:var(--cream);margin-top:22px;border-radius:16px;font-size:14px}
+#thread{padding:22px;overflow-wrap:anywhere}article{margin:0 0 24px;white-space:pre-wrap;line-height:1.6}
+.mine{background:#e8ece5;border-radius:22px 22px 5px 22px;width:fit-content;max-width:88%;margin-left:auto;padding:10px 17px}
+.speaker{display:flex;align-items:center;gap:7px;margin:0 0 6px;color:#596963;font-size:12px}.speaker svg{color:var(--rust);width:19px}
+.speaker button{margin-left:auto;width:40px;height:36px}.link{display:flex;margin-top:12px;color:var(--rust);font-size:14px;font-weight:600}
+#stop{margin:0 auto 10px;gap:8px;font-size:13px;padding:8px 15px;background:var(--cream);border-radius:24px}#stop svg{width:16px;height:16px}
+#loading{color:var(--muted);font-size:14px;animation:pulse 1s alternate infinite}
+@keyframes pulse{to{opacity:.4}}
+@media(max-height:690px){#view{height:21vh}.intro{padding-top:10px}.choices{margin-top:14px}.suggest{min-height:47px;padding:9px 0}header{padding-top:6px}footer{padding:6px 14px 10px}}
+@media(max-height:480px){#view{display:none}#home{display:flex;align-items:center;justify-content:space-evenly}.choices{margin:0 12px}.intro{margin:0 8px}.suggest{font-size:14px}.intro{padding:0}h1{font-size:30px}}
+@media(max-width:350px){.brand{font-size:15px}.choices{margin-inline:18px}.suggest{font-size:14px}header{padding-left:15px}.composer{gap:0}textarea{font-size:14px}}
+</style>
 <header>
-<div id="brand"><svg viewBox="0 0 40 36" width="32" fill="currentColor"><path d="M6 3H15V25H34L28 33H6Z M27 1L30 9L38 12L30 15L27 23L24 15L16 12L24 9Z"/></svg>Lyra Engine</div>
-<button id="file"><i data-lucide="folder"></i><strong id="name"></strong><i data-lucide="chevron-down"></i></button>
-<div class="transport"><button id="play" title="Jalankan"><i data-lucide="play"></i><span>Play</span></button><button id="pause" title="Jeda"><i data-lucide="pause"></i></button><button id="step" title="Satu langkah"><i data-lucide="step-forward"></i></button></div>
-<div id="actions"><button id="undo" title="Urungkan"><i data-lucide="undo-2"></i></button><button id="redo" title="Ulangi"><i data-lucide="redo-2"></i></button><button id="save" title="Simpan proyek"><i data-lucide="save"></i></button><button id="mcp"><em></em>MCP</button><button id="build" class="mint"><i data-lucide="package"></i><span>Build</span></button></div>
+<div class="brand"><span class="mark" data-icon="sound"></span>Jabar Asisten</div>
+<button class="circle" aria-label="Obrolan baru" data-icon="edit" id="reset"></button>
+<button class="circle" aria-label="Pengaturan" data-icon="gear" data-page="settings"></button>
 </header>
 <main>
-<aside id="left"><div class="bar"><i data-lucide="layers"></i> Hierarki<button id="add" title="Tambah"><i data-lucide="plus"></i></button></div><input id="search" placeholder="Cari objek…"><div id="tree"></div></aside>
-<section id="stage"><canvas id="screen"></canvas>
-<div id="tools"><button id="treeToggle" title="Hierarki"><i data-lucide="layers"></i></button><button id="pick" title="Pilih (Q)"><i data-lucide="mouse-pointer-2"></i></button><button id="translate" title="Geser (W)"><i data-lucide="move"></i></button><button id="rotate" title="Putar (E)"><i data-lucide="rotate-3d"></i></button><button id="scale" title="Skala (R)"><i data-lucide="scaling"></i></button><button id="focus" title="Fokus (F)"><i data-lucide="scan"></i></button><button id="snap" title="Tempel ke grid"><i data-lucide="magnet"></i></button><button id="grid" title="Grid"><i data-lucide="grid-3x3"></i></button><button id="detailToggle" title="Inspector"><i data-lucide="sliders-horizontal"></i></button></div>
-<button id="home" title="Kembalikan sudut kamera"><i data-lucide="box"></i> Perspektif</button>
-<div id="axis"><b>Y</b><b>X</b><b>Z</b></div>
-<span id="badge">SCENE</span><div id="hud" hidden><strong id="score"></strong><button id="restart">Ulang</button><div id="stick"><div></div></div><button id="jump">↑</button><b id="won" hidden>Level selesai!</b></div>
-</section>
-<aside id="right"><div class="bar"><i data-lucide="sliders-horizontal"></i> Inspector<button id="world" title="Pengaturan dunia"><i data-lucide="globe"></i></button></div><div id="inspector"></div></aside>
+<div id="home">
+<canvas id="view" aria-label="Ilustrasi matahari di atas pegunungan Jawa Barat"></canvas>
+<div class="intro"><h1 id="hello">Halo.</h1><p>Ada yang bisa kubantu?</p></div>
+<div class="choices">
+<button class="suggest" data-ask="Cek baterai" data-icon="battery">Cek baterai HP</button>
+<button class="suggest" data-ask="Atur timer 5 menit" data-icon="timer">Atur timer 5 menit</button>
+<button class="suggest" data-page="security" data-icon="shield">Pindai folder</button>
+</div></div>
+<div id="thread" hidden><div id="lines"></div><p id="loading" hidden>Jabar sedang menjawab…</p></div>
 </main>
-<footer><nav><button id="assetsTab" class="active"><i data-lucide="boxes"></i>Aset</button><button id="timelineTab"><i data-lucide="clapperboard"></i>Animasi</button><button id="logTab"><i data-lucide="terminal"></i>Konsol & MCP</button><button id="collapse" title="Sembunyikan panel"><i data-lucide="chevron-down"></i></button></nav>
-<div id="assets"></div>
-<div id="timeline" hidden><button id="preview"><i data-lucide="play"></i></button><button id="key"><i data-lucide="diamond-plus"></i> Pose</button><output id="frame">0</output><div id="rail"><div id="marks"></div><input type="range" min="0" max="120" value="0" id="time"></div><button id="clearKeys">Hapus</button></div>
-<div id="logs" hidden></div>
+<footer>
+<button id="stop" hidden data-action="stop" data-icon="stop">Hentikan suara</button>
+<div class="composer">
+<button class="circle" data-page="commands" aria-label="Lihat perintah" data-icon="plus"></button>
+<textarea maxlength="4000" id="input" rows="1" placeholder="Tanya Jabar…" aria-label="Pesan"></textarea>
+<button class="circle primary" id="send" aria-label="Bicara"></button>
+</div>
 </footer>
-<dialog id="modal"><div id="content"></div></dialog><input id="input" type="file" accept=".lyra,.rimba,application/json" hidden><div id="toast"></div>
-<script id="source">/*CODE*/</script></body></html>
+<section hidden class="sheet" id="settings">
+<h2>Pengaturan</h2>
+<h3>Obrolan & suara</h3>
+<button class="option" data-action="chat" data-icon="chat"><span>Kunci obrolan<small id="chatKey"></small></span></button>
+<button class="option" data-action="voice" data-icon="sound"><span>Kunci Fish Audio S3 Pro<small id="voiceKey"></small></span></button>
+<button class="option" data-switch="speak" data-icon="audio"><span>Bacakan jawaban<small>Gunakan suara HP jika Fish Audio tidak tersedia.</small></span></button>
+<p class="note">Jabar mencoba Muse Ember gratis, lalu model gratis lain di OpenRouter. Kunci disimpan terenkripsi di HP. Percakapan hanya disimpan di memori selama sesi.</p>
+<h3>Kontrol perangkat</h3>
+<button class="option" data-switch="wake" data-icon="mic"><span>Hai Jabar<small id="wakeHint">Dengarkan panggilan suara di perangkat.</small></span></button>
+<button class="option" data-switch="float" data-icon="float"><span>Tombol mengambang<small>Buka Jabar di atas aplikasi lain.</small></span></button>
+<button class="option" data-switch="admin" data-icon="lock"><span>Kunci layar<small>Izinkan Jabar mengunci HP lewat perintah. Matikan sebelum mencopot aplikasi.</small></span></button>
+<button class="option" data-page="security" data-icon="shield"><span>Pemindaian folder</span></button>
+<button class="option" data-page="commands" data-icon="plus"><span>Daftar perintah</span></button>
+<h3>Privasi</h3><p class="note">Mikrofon sekali pakai menggunakan layanan suara Android yang mungkin mengirim audio ke penyedia. Mode Hai Jabar memerlukan pengenal lokal. Saat layar terkunci, tanyakan jam atau buka kunci untuk melanjutkan. Jika tombol mengambang mati, ketuk notifikasi untuk menjalankan perintah dari latar belakang.</p>
+</section>
+<section hidden class="sheet" id="security">
+<h2>Pindai folder</h2>
+<p>Pilih satu folder beserta isinya. Berkas diperiksa di HP tanpa diunggah oleh Jabar.</p>
+<h3>Metode pemeriksaan</h3>
+<p class="note">Pemeriksaan terbatas pada 80 sidik jari SHA-256 dari ESET dan satu berkas uji EICAR. Berkas di atas 256 MB dilewati. Pemindaian ini tidak menjamin HP bebas virus.</p>
+<button class="option" id="auto" data-icon="delete" role="switch" aria-checked="false"><span>Hapus otomatis<small>Hanya kecocokan persis. Penghapusan permanen untuk pemindaian ini.</small></span><i></i></button>
+<button class="primary big" id="pick" data-icon="folder">Pilih folder</button>
+<button class="big" id="cancel" data-action="cancel" hidden>Hentikan pemindaian</button>
+<div id="report" aria-live="polite" hidden></div>
+</section>
+<section hidden class="sheet" id="commands">
+<h2>Perintah cepat</h2><p class="note">Ketuk untuk mencoba, atau ucapkan perintah lewat mikrofon. Kamu bisa mengganti durasi, tujuan, dan nama aplikasi.</p>
+<div id="examples"></div>
+</section>
+<section hidden class="sheet" id="confirm">
+<h2>Mulai obrolan baru?</h2><p>Pesan dalam sesi ini akan dihapus dari HP.</p>
+<button class="primary big" data-action="new">Hapus dan mulai</button><button class="big" data-back>Batal</button>
+</section>
+<script>
+const $=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s))
+const paths={
+sound:"M3 11v3m4.5-7v10M12 3v18m4.5-13v8M21 11v2",
+edit:"M12 5H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-6M10 15l1-4L19 3q1-1 2 0t0 2l-8 9z",
+gear:"M9 4l1-2h4l1 2 2 1 2-.3 2.2 3.5-1.4 2.1v3.4l1.4 2.1-2.2 3.5-2-.3-2 1-1 2h-4l-1-2-2-1-2 .3-2.2-3.5 1.4-2.1v-3.4L2.8 8.2 5 4.7 7 5z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0",
+mic:"M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 11v1a7 7 0 1 0 14 0v-1M12 19v3",
+up:"M12 20V4M5 11l7-7 7 7",arrow:"M5 19 19 5M6 5h13v13",back:"M20 12H4m7-7-7 7 7 7",plus:"M12 4v16M4 12h16",
+shield:"M12 2 3.5 5v6q0 7 8.5 11 8.5-4 8.5-11V5zM8 12l3 3 5-6",
+battery:"M4 6h13q2 0 2 2v8q0 2-2 2H4q-2 0-2-2V8q0-2 2-2M22 10v4M6 10v4m4-4v4",
+timer:"M20 14a8 8 0 1 1-16 0 8 8 0 1 1 16 0M10 2h4M12 6V2m0 12 3-4m3-2 2-2",
+lock:"M6 10h12q2 0 2 2v8q0 2-2 2H6q-2 0-2-2v-8q0-2 2-2M7 10V7a5 5 0 1 1 10 0v3m-5 5v2",
+float:"M14 3H5Q3 3 3 5v14q0 2 2 2h14q2 0 2-2v-9M22 6a4 4 0 1 1-8 0 4 4 0 1 1 8 0",
+audio:"M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q6 7 0 14",
+chat:"M4 17Q2 15 2 11a10 9 0 1 1 9 9l-7 2zM8 10h8m-8 4h5",
+delete:"M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7",
+folder:"M2 5h7l2 3h11v12H2z",stop:"M5 5h14v14H5z",next:"M9 5l7 7-7 7"
+}
+const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[k]+'"/></svg>'
+function artwork(){
+const canvas=$('#view'),w=canvas.clientWidth,h=canvas.clientHeight
+if(!w||!h)return
+const d=Math.min(3,devicePixelRatio||1);canvas.width=w*d;canvas.height=h*d
+const c=canvas.getContext('2d');c.scale(w*d/420,h*d/240)
+let seed=433
+const rand=()=>((seed=seed*16807%2147483647)/2147483647)
+const pi=Math.PI
+function sun(x,y,r,color){
+ c.beginPath();c.ellipse(x,y,r,r*(240*w)/(420*h),0,0,pi*2);c.fillStyle=color;c.fill()
+}
+sun(219,105,57,'#e45d29')
+c.strokeStyle='#d5c8ad';c.lineWidth=.65
+for(let i=0;i<45;i++){const x=rand()*400,y=66+rand()*91;if(x>105&&x<279)continue;c.beginPath();c.moveTo(x,y);c.lineTo(x+rand()*45,y);c.stroke()}
+function mountain(points,color,lines,rough,trees){
+ const arr=[];let k=0
+ for(let i=0;i<=840;i++){
+ const x=i/2;while(x>points[k+1][0])k++
+ let [a,b]=points[k],[u,v]=points[k+1]
+ let y=b+(v-b)*(x-a)/(u-a)
+ y+=rough*(2*Math.sin(x/9)+1.4*Math.sin(x/3.3)+Math.sin(x/1.3)+1.8*rand())
+ arr.push(y)
+ }
+ c.beginPath();c.moveTo(0,245);arr.forEach((v,i)=>c.lineTo(i/2,v));c.lineTo(420,245);c.fillStyle=color;c.fill()
+ c.save();c.clip();c.strokeStyle=lines;c.lineWidth=.55
+ for(let j=0;j<92;j++){
+ c.beginPath();arr.forEach((v,i)=>c.lineTo(i/2,v+j*2.65+Math.sin(i/40+j/6)*j*.21));c.stroke()
+ }
+ c.restore()
+ if(trees)for(let i=0;i<420;i+=1+rand()*4){
+ let y=arr[Math.floor(i*2)]+2,size=2+rand()*trees
+ c.beginPath();c.moveTo(i,y-size);for(let b=1;b<=5;b++){c.lineTo(i+b*size*.037,y-size+b*size*.2);c.lineTo(i+b*size*.018,y-size+b*size*.18)}
+ c.lineTo(i-size*.19,y);c.lineTo(i,y-size);c.fill()
+ }
+}
+mountain([[0,121],[54,100],[81,112],[105,92],[121,94],[167,58],[188,81],[196,80],[257,137],[332,80],[421,123]],'#d9c8a9','#f5e5c5',1,0)
+mountain([[0,99],[60,125],[99,119],[138,143],[206,112],[228,117],[268,86],[285,94],[301,90],[345,129],[420,107]],'#9da99a','#e3d7b6',.8,0)
+mountain([[0,91],[58,117],[86,131],[110,128],[174,156],[226,166],[333,129],[420,138]],'#67857c','#9baf95',.7,6)
+mountain([[0,157],[80,165],[142,186],[201,168],[282,149],[366,112],[420,98]],'#355b54','#789586',.65,11)
+mountain([[0,124],[65,151],[129,169],[189,193],[264,201],[344,173],[420,146]],'#183e3c','#43665e',.55,17)
+for(let i=0;i<12000;i++){c.fillStyle=rand()<.5?'#ffeac130':'#28201716';c.fillRect(rand()*420,rand()*230,.65,.75)}
+c.strokeStyle='#374036';c.lineWidth=1.25
+for(let [x,y,r] of [[267,47,7],[283,59,4],[293,37,5]]){
+ c.beginPath();c.moveTo(x-r,y-2);c.quadraticCurveTo(x-1,y-2,x,y+2);c.quadraticCurveTo(x+2,y-3,x+r,y-4);c.stroke()
+}
+let g=c.createLinearGradient(0,187,0,238)
+g.addColorStop(0,'#faf8f300');g.addColorStop(1,'#faf8f3');c.fillStyle=g;c.fillRect(0,182,420,60)
+}
+const input=$('#input'),send=$('#send'),lines=$('#lines'),main=$('main')
+let scanning=false,busy=false,removeFiles=false,stack=[]
+function bridge(action,text=''){if(window.Device)Device.send(action,text)}
+function scroll(){main.scrollTop=main.scrollHeight}
+function page(id){
+ if(stack[stack.length-1]===id)return
+ input.blur()
+ if(stack.length)$('#'+stack[stack.length-1]).hidden=true
+ stack.push(id);$('#'+id).hidden=false;$('#'+id).scrollTop=0
+}
+window.backPage=()=>{
+ if(!stack.length)return false
+ $('#'+stack.pop()).hidden=true
+ if(stack.length)$('#'+stack[stack.length-1]).hidden=false
+ return true
+}
+function closePages(){while(backPage()){}}
+function update(){
+ const typed=!!input.value.trim()
+ send.innerHTML=icon(typed?'up':'mic');send.setAttribute('aria-label',typed?'Kirim':'Bicara')
+ send.disabled=busy
+ input.style.height='auto';input.style.height=input.scrollHeight+'px'
+}
+function say(s){
+ if(busy)return
+ closePages();bridge('ask',s)
+}
+function append(mine,text,source,action){
+ closePages();$('#home').hidden=true;$('#thread').hidden=false
+ const line=document.createElement('article')
+ if(mine)line.className='mine'
+ else{
+ const label=document.createElement('div');label.className='speaker'
+ label.innerHTML=icon('sound');label.appendChild(document.createTextNode('Jabar · '+source))
+ const play=document.createElement('button');play.innerHTML=icon('audio');play.setAttribute('aria-label','Bacakan')
+ play.onclick=()=>bridge('read',text.slice(0,4000));label.appendChild(play);line.appendChild(label)
+ }
+ line.appendChild(document.createTextNode(text))
+ if(action){
+ const link=document.createElement('button');link.className='link';link.textContent=action==='chat'?'Hubungkan OpenRouter':'Atur izin layar'
+ link.onclick=()=>bridge(action);line.appendChild(link)
+ }
+ lines.appendChild(line);scroll()
+}
+function check(button,v){
+ button.querySelector('i').classList.toggle('active',v);button.setAttribute('aria-checked',v)
+}
+window.receive=(type,...args)=>{
+ const [a,b,c]=args
+ if(type==='state'){
+ $('#chatKey').textContent=a==='true'?'Tersimpan di HP':'Hubungkan OpenRouter'
+ $('#voiceKey').textContent=b==='true'?'Tersimpan di HP':'Opsional · saat ini suara HP'
+ $('#wakeHint').textContent=args[6]==='true'?'Panggil Jabar, termasuk saat layar terkunci.':'Perlu Android 12+ dan pengenal lokal.'
+ $('#stop').hidden=args[7]!=='true'
+ ;['speak','float','wake','admin'].forEach((key,i)=>check($('[data-switch="'+key+'"]'),args[i+2]==='true'))
+ }
+ if(type==='user')append(true,a)
+ if(type==='busy'){busy=true;$('#loading').hidden=false;update();scroll()}
+ if(type==='reply'){busy=false;$('#loading').hidden=true;append(false,a,b,c);update()}
+ if(type==='security')page('security')
+ if(type==='scan'){
+ scanning=b==='true';$('#report').hidden=false;$('#report').textContent=a
+ $('#cancel').hidden=!scanning;$('#pick').hidden=scanning;$('#auto').disabled=scanning
+ }
+ if(type==='clear'){
+ closePages();lines.textContent='';$('#thread').hidden=true;$('#home').hidden=false
+ input.value='';busy=false;$('#loading').hidden=true;update();artwork()
+ }
+}
+all('.sheet').forEach(s=>{
+ s.insertAdjacentHTML('afterbegin','<div class="bar"><button class="circle" data-back aria-label="Kembali">'+icon('back')+'</button><b>Jabar Asisten</b></div>')
+})
+;['Jam berapa sekarang?','Cek baterai','Buka kamera','Buka WhatsApp','Buka WiFi','Buka kalkulator','Nyalakan senter','Matikan senter','Naikkan volume','Turunkan volume','Atur timer 5 menit','Arah ke Bandung','Kunci layar','Pindai folder'].forEach(t=>{
+ const el=document.createElement('button');el.className='suggest';el.dataset.ask=t;el.innerHTML='<span>'+t+'</span>';$('#examples').appendChild(el)
+})
+all('[data-icon]').forEach(e=>e.insertAdjacentHTML('afterbegin',icon(e.dataset.icon)))
+all('.suggest').forEach(e=>e.insertAdjacentHTML('beforeend',icon('arrow')))
+all('.option:not([data-switch]):not(#auto)').forEach(e=>e.insertAdjacentHTML('beforeend',icon('next')))
+all('[data-switch]').forEach(e=>{
+ e.insertAdjacentHTML('beforeend','<i></i>');e.setAttribute('role','switch');e.dataset.action=e.dataset.switch
+})
+all('[data-action]').forEach(e=>e.onclick=()=>bridge(e.dataset.action))
+all('[data-back]').forEach(e=>e.onclick=backPage)
+all('[data-page]').forEach(e=>e.onclick=()=>page(e.dataset.page))
+all('[data-ask]').forEach(e=>e.onclick=()=>say(e.dataset.ask))
+$('#auto').onclick=()=>check($('#auto'),removeFiles=!removeFiles)
+$('#pick').onclick=()=>{bridge('scan',removeFiles?'auto':'read');check($('#auto'),removeFiles=false)}
+$('#reset').onclick=()=>{if(lines.childElementCount)page('confirm');else input.focus()}
+input.oninput=update
+send.onclick=()=>{
+ if(!input.value.trim()){bridge('mic');return}
+ say(input.value.trim());input.value='';update()
+}
+input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(input.value.trim())send.click()}}
+const hour=new Date().getHours()
+$('#hello').textContent='Selamat '+(hour<4||hour>=18?'malam':hour<11?'pagi':hour<15?'siang':'sore')+'.'
+window.addEventListener('resize',()=>{artwork();if(!$("#thread").hidden)scroll()})
+receive('state','false','false','true','false','false','false','false','false')
+artwork();update()
+</script>
+</html>

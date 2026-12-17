@@ -1,0 +1,26 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; img-src blob: data:; font-src data:; connect-src https://lyra-engine.vercel.app http://127.0.0.1:*">
+<title>Lyra Engine</title><style>/*STYLE*/</style></head><body>
+<header>
+<div id="brand"><svg viewBox="0 0 40 36" width="32" fill="currentColor"><path d="M6 3H15V25H34L28 33H6Z M27 1L30 9L38 12L30 15L27 23L24 15L16 12L24 9Z"/></svg>Lyra Engine</div>
+<button id="file"><i data-lucide="folder"></i><strong id="name"></strong><i data-lucide="chevron-down"></i></button>
+<div class="transport"><button id="play" title="Jalankan"><i data-lucide="play"></i><span>Play</span></button><button id="pause" title="Jeda"><i data-lucide="pause"></i></button><button id="step" title="Satu langkah"><i data-lucide="step-forward"></i></button></div>
+<div id="actions"><button id="undo" title="Urungkan"><i data-lucide="undo-2"></i></button><button id="redo" title="Ulangi"><i data-lucide="redo-2"></i></button><button id="save" title="Simpan proyek"><i data-lucide="save"></i></button><button id="mcp"><em></em>MCP</button><button id="build" class="mint"><i data-lucide="package"></i><span>Build</span></button></div>
+</header>
+<main>
+<aside id="left"><div class="bar"><i data-lucide="layers"></i> Hierarki<button id="add" title="Tambah"><i data-lucide="plus"></i></button></div><input id="search" placeholder="Cari objek…"><div id="tree"></div></aside>
+<section id="stage"><canvas id="screen"></canvas>
+<div id="tools"><button id="treeToggle" title="Hierarki"><i data-lucide="layers"></i></button><button id="pick" title="Pilih (Q)"><i data-lucide="mouse-pointer-2"></i></button><button id="translate" title="Geser (W)"><i data-lucide="move"></i></button><button id="rotate" title="Putar (E)"><i data-lucide="rotate-3d"></i></button><button id="scale" title="Skala (R)"><i data-lucide="scaling"></i></button><button id="focus" title="Fokus (F)"><i data-lucide="scan"></i></button><button id="snap" title="Tempel ke grid"><i data-lucide="magnet"></i></button><button id="grid" title="Grid"><i data-lucide="grid-3x3"></i></button><button id="detailToggle" title="Inspector"><i data-lucide="sliders-horizontal"></i></button></div>
+<button id="home" title="Kembalikan sudut kamera"><i data-lucide="box"></i> Perspektif</button>
+<div id="axis"><b>Y</b><b>X</b><b>Z</b></div>
+<span id="badge">SCENE</span><div id="hud" hidden><strong id="score"></strong><button id="restart">Ulang</button><div id="stick"><div></div></div><button id="jump">↑</button><b id="won" hidden>Level selesai!</b></div>
+</section>
+<aside id="right"><div class="bar"><i data-lucide="sliders-horizontal"></i> Inspector<button id="world" title="Pengaturan dunia"><i data-lucide="globe"></i></button></div><div id="inspector"></div></aside>
+</main>
+<footer><nav><button id="assetsTab" class="active"><i data-lucide="boxes"></i>Aset</button><button id="timelineTab"><i data-lucide="clapperboard"></i>Animasi</button><button id="logTab"><i data-lucide="terminal"></i>Konsol & MCP</button><button id="collapse" title="Sembunyikan panel"><i data-lucide="chevron-down"></i></button></nav>
+<div id="assets"></div>
+<div id="timeline" hidden><button id="preview"><i data-lucide="play"></i></button><button id="key"><i data-lucide="diamond-plus"></i> Pose</button><output id="frame">0</output><div id="rail"><div id="marks"></div><input type="range" min="0" max="120" value="0" id="time"></div><button id="clearKeys">Hapus</button></div>
+<div id="logs" hidden></div>
+</footer>
+<dialog id="modal"><div id="content"></div></dialog><input id="input" type="file" accept=".lyra,.rimba,application/json" hidden><div id="toast"></div>
+<script id="source">/*CODE*/</script></body></html>

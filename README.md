@@ -1,50 +1,37 @@
-# Lyra Engine 0.1
+# Jabar Asisten
 
-[Buka editor](https://lyra-engine.vercel.app/) · [Android](https://github.com/fahrirmadani988-cmyk/Lyra-engine/releases/latest/download/LyraEngine.apk) · [Windows x64](https://github.com/fahrirmadani988-cmyk/Lyra-engine/releases/latest/download/LyraEngine-Windows.zip)
+Asisten berbahasa Indonesia untuk Android 8 dan yang lebih baru. [Unduh APK uji dari GitHub Releases](https://github.com/fahrirmadani988-cmyk/Lyra-engine/releases/latest/download/JabarAsisten.apk).
 
-Editor game platform 3D. Runtime fisika dan aturan permainan ditulis dalam Rust dan dikompilasi ke WebAssembly. Antarmuka dan renderer menggunakan JavaScript dan Three.js. Versi Windows memakai Rust, Tao, Wry dan WebView2. Aplikasi Android memakai Java dan WebView dalam orientasi landscape.
+<img src="docs/beranda.png" width="305" alt="Beranda Jabar Asisten"> <img src="docs/pengaturan.png" width="305" alt="Pengaturan Jabar Asisten">
 
-## Memulai
+## Mulai
 
-1. Tekan Play pada Pulau Awan. Gunakan WASD, tombol panah atau joystick. Tekan spasi atau tombol panah atas di layar untuk melompat. Ambil tiga kristal, lewati dua celah lalu sentuh portal. Tekan Stop untuk kembali ke editor. Tombol jeda dan langkah tunggal membantu memeriksa simulasi.
-2. Buka menu folder untuk mengganti level atau memulai proyek kosong. Seret aset ke level atau ketuk untuk meletakkannya di sekitar target kamera. Geser latar untuk orbit. Cubit atau gunakan roda mouse untuk zoom. Di HP, tombol pertama dan terakhir di toolbar membuka hierarki dan Inspector.
-3. Pilih objek di tampilan 3D atau hierarki. Gunakan Q untuk memilih, W untuk menggeser, E untuk memutar, R untuk skala, dan F untuk fokus. Magnet menempelkan gerak ke grid. Ctrl+D menduplikasi, Delete menghapus, Ctrl+Z dan Ctrl+Y mengatur riwayat.
-4. Atur warna, peran dan gerakan di Inspector. Satu objek pemain aktif diperbolehkan. Collider dan benda jatuh memakai kotak sejajar sumbu dunia. Peran koleksi, bahaya, dan tujuan dipicu sentuhan. Pilih ikon dunia untuk mengubah gravitasi, kecepatan, daya lompat, nama level dan langit.
-5. Di panel Animasi, tekan Pose pada waktu awal, geser timeline lalu ubah posisi, rotasi atau skala. Setelah pose pertama, perubahan transformasi membuat atau memperbarui pose. Trek berulang selama 5 detik pada 24 fps. Gunakan peran Dekorasi untuk animasi visual. Simulasi mengambil alih transformasi pemain dan benda jatuh. Collider tidak mengikuti pergerakan visual.
-6. Simpan untuk mengunduh file .lyra. File .rimba versi sebelumnya juga bisa dibuka. Simpanan otomatis terakhir berada di perangkat. Gunakan Build untuk mengekspor HTML yang bisa dimainkan secara offline di browser modern dengan WebGL 2. Game memuat level serta runtime dan tidak menyertakan kode sesi MCP.
+1. Tekan **+** untuk contoh perintah. Coba ketik “cek baterai” atau “buka kamera”. Mikrofon sekali pakai menggunakan layanan pengenalan suara Android yang mungkin memproses audio melalui jaringan.
+2. Untuk obrolan AI, buat [kunci OpenRouter](https://openrouter.ai/settings/keys) pribadi lalu buka **Pengaturan → Kunci obrolan**. Masukkan kunci kedua di **Kunci Fish Audio S3 Pro** bila ingin suara Fish Audio. Gunakan batas belanja akun. Jangan membagikan kunci. Jika kunci pernah masuk chat atau repo, cabut dan ganti.
+3. Untuk memakai “Hai Jabar”, pasang pengenal bahasa Indonesia lokal di Android 12+ dan aktifkan fitur di Pengaturan. Coba “Hai Jabar, jam berapa sekarang?” Layanan aktif menampilkan notifikasi dengan tombol Hentikan. Pengenalan berulang bisa menguras baterai, terputus, atau tidak tersedia pada perangkat tertentu. Fitur ini tidak menggantikan asisten sistem. Saat terkunci, hanya sapaan dan jam yang tersedia. Dari latar belakang ketuk notifikasi untuk melanjutkan jika aplikasi tidak terbuka otomatis.
+4. Tombol mengambang memerlukan izin tampil di atas aplikasi lain. Tombol J dapat digeser. **Kunci layar** meminta hak admin perangkat hanya untuk mengunci layar. Matikan hak ini sebelum menghapus aplikasi. Android bisa meminta PIN setelah dikunci.
+5. Pilih **Pindai folder** dan tentukan folder lewat pemilih Android. Coba mode baca dahulu. Hapus otomatis perlu persetujuan tersendiri untuk setiap pemindaian. Penghapusan bersifat permanen, termasuk berkas uji yang cocok. Cadangkan berkas penting terlebih dahulu.
 
-## MCP dan log
+## Batasan dan privasi
 
-Tekan MCP lalu Buat kode. Gunakan transport Streamable HTTP dengan URL https://lyra-engine.vercel.app/mcp dan header Authorization yang berisi Bearer, spasi lalu kode tersebut. Tekan Uji MCP. Salin kode ke klien tepercaya saja. Kode yang sama membuka log dan salinan proyek yang dibagikan. Jangan masukkan kode ke repositori.
+- Perintah lokal mencakup jam, baterai, volume, senter, timer, peta, membuka aplikasi, kunci layar, dan membuka pemindai. Respons model tidak dapat menjalankan perintah. Beberapa tindakan memerlukan konfirmasi sistem.
+- Di luar perintah lokal, pertanyaan dan sampai enam pasang pesan AI sebelumnya dikirim langsung ke OpenRouter bila ada kunci. Aplikasi mencoba `meta/muse-ember:free`, kemudian `openrouter/free` bila model tidak tersedia. Tarif masukan dan keluaran dibatasi nol. Ketersediaan dan kuota bergantung pada penyedia.
+- Saat Fish Audio diaktifkan, teks jawaban yang dibacakan dikirim ke OpenRouter melalui `fish-audio/s3-pro:free`. Jika gagal, aplikasi mencoba mesin TTS Android. Mesin ini mungkin memerlukan jaringan. Bacaan dibatasi 3.900 karakter pertama. Matikan **Bacakan jawaban** untuk menonaktifkan pemutaran otomatis.
+- Kunci disimpan dengan AES-GCM dari Android Keystore di perangkat. Pesan disimpan di memori sesi. Tombol obrolan baru menghapus sesi lokal. Kebijakan data layanan eksternal tetap berlaku.
+- Pemindai mencocokkan SHA-256 berkas hingga 256 MiB dengan 80 hash dari [ESET malware-ioc](https://github.com/eset/malware-ioc) (SpyLoan, VajraSpy, AridSpy, GravityRAT, GREF, NGate, Kamran, GhostChat) serta satu hash uji EICAR. Daftar bersifat statis. Hanya berkas yang terbaca dalam folder pilihan diperiksa. Aplikasi tidak menganalisis perilaku, membongkar arsip, atau menghapus aplikasi terpasang. Gunakan juga Play Protect. Hindari folder cloud jika tidak ingin penyedia file mengunduh atau menyinkronkan perubahan.
+- APK uji memakai tanda tangan debug sementara. Jika tanda tangan berubah, Android memerlukan pencopotan versi lama sebelum memasang ulang. Simpan kunci pribadi dengan aman di luar aplikasi.
 
-- list_prefabs menampilkan jenis aset, peran dan efek.
-- get_scene membaca salinan terakhir setelah pemilik menekan Bagikan scene.
-- propose_object dan propose_scene mengirim satu usulan untuk ditinjau di panel MCP. Pilih Terapkan atau Tolak. Perubahan yang diterapkan dapat diurungkan.
-- read_log menampilkan hingga 30 aktivitas terbaru. Entri berisi nama operasi, waktu, durasi dan status tanpa parameter atau kode sesi.
+## Pengembangan
 
-Kode dibuat oleh server dan disimpan lokal di perangkat hingga dicabut atau kedaluwarsa. Masa berlaku maksimal 24 jam. Cache Vercel untuk salinan, usulan dan riwayat bertahan maksimal satu jam sejak penulisan terakhir. Catatan bersifat sementara, dapat terhapus lebih dini atau tertimpa oleh operasi serentak. Gunakan Cabut untuk membatalkan akses. Satu permintaan maksimal 128 KiB.
-
-## Instalasi dan batas versi
-
-APK uji ditandatangani dengan kunci debug. Gunakan Android 8 atau lebih baru dan Android System WebView terkini. Di Windows 10/11 x64, ekstrak seluruh ZIP lalu buka LyraEngine.exe di samping WebView2Loader.dll. WebView2 Runtime diperlukan. EXE belum memiliki sertifikat penerbit.
-
-Versi ini ditujukan untuk game platform satu pemain dengan maksimal 250 objek dan 14 aset bawaan. Belum ada impor proyek Unity, scripting bebas, rotasi collider, multiplayer atau ekspor APK game langsung. File APK dan EXE berisi editor.
-
-## Build
-
-Pasang Rust stable, Node.js 22 atau lebih baru, lalu jalankan perintah berikut di root proyek.
+Gunakan JDK 21, Android SDK Platform 35, Build Tools 35.0.0, Python 3 dan variabel ANDROID_HOME.
 
 ```sh
-rustup target add wasm32-unknown-unknown
-npm ci
-npm run build
-npm test
+bash tools/android.sh
+mkdir -p build/tests
+javac --release 8 -d build/tests android/src/id/jabar/asisten/Commands.java tests/CommandsTest.java
+java -cp build/tests id.jabar.asisten.CommandsTest
 ```
 
-Salin target/wasm32-unknown-unknown/release/lyra_core.wasm ke web/kernel.wasm setelah mengubah Rust. Build Vercel menjalankan npm run build:web memakai salinan tersebut. Jika memakai domain sendiri, perbarui domain di api/mcp.mjs, ui/network.js dan ui/index.html. Uji antarmuka dengan Python Playwright dan Chromium lewat python3 tests/browser.py.
+APK tersedia di `build/JabarAsisten.apk`. Untuk menguji antarmuka dengan Chromium dan Playwright Python, jalankan `python3 -m http.server 8981 -d ui --bind 127.0.0.1` lalu `python3 tests/layout.py` di terminal lain. Pengujian ini menyimulasikan antarmuka Android. Uji perangkat fisik masih diperlukan untuk mikrofon, admin, overlay, pemindaian dan audio.
 
-Windows memakai cargo build --release --locked --manifest-path windows/Cargo.toml dengan MSVC. Android memakai Linux, JDK 21, SDK 35 dan Build Tools 35.0.0. Jalankan bash tools/android.sh setelah mengatur ANDROID_HOME. Simpan kunci debug di luar Git. Lisensi komponen antarmuka disertakan di HTML hasil build.
-
-## Build di GitHub
-
-Workflow GitHub Actions menguji kode, mengompilasi Rust, lalu membuat paket Android dan Windows. Tag versi seperti v0.1.0 menerbitkan APK, ZIP Windows dan checksum ke GitHub Releases. Untuk build uji manual pilih Actions → Lyra Engine → Run workflow. Setiap runner Android membuat kunci debug baru. Simpan file proyek sebelum mengganti APK bila kunci berbeda.
+GitHub Actions membangun APK dari main. Tag v* juga menerbitkan APK dan SHA256SUMS.txt. Proyek Lyra terdahulu ada di [legacy/lyra](legacy/lyra) dan [rilis sebelumnya](https://github.com/fahrirmadani988-cmyk/Lyra-engine/releases/tag/v0.1.0-build.1).

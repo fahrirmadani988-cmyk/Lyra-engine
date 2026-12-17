@@ -1,4 +1,4 @@
-name: Lyra Engine
+name: Jabar Asisten Android
 on:
   push:
     branches: [main]
@@ -9,51 +9,31 @@ permissions:
   contents: read
 jobs:
   package:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown
-      - run: npm ci
-      - run: npm test
-      - run: npm run build
-      - if: runner.os == 'Linux'
-        uses: actions/setup-java@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
-      - if: runner.os == 'Linux'
+      - name: Test command parsing
+        run: |
+          mkdir -p build/tests
+          javac --release 8 -d build/tests android/src/id/jabar/asisten/Commands.java tests/CommandsTest.java
+          java -cp build/tests id.jabar.asisten.CommandsTest
+      - name: Assemble and verify
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
           bash tools/android.sh
-          unzip -p build/LyraEngine.apk assets/index.html | cmp - dist/index.html
-          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging build/LyraEngine.apk > build/manifest.txt
-          grep -F "application-label:'Lyra Engine'" build/manifest.txt
-          grep -F "package: name='id.lyra.engine'" build/manifest.txt
-      - if: runner.os == 'Windows'
-        run: |
-          cargo build --release --locked --manifest-path windows/Cargo.toml
-          Compress-Archive -Path windows/target/release/lyraengine.exe, README.md -DestinationPath LyraEngine-Windows.zip
+          unzip -p build/JabarAsisten.apk assets/index.html | cmp - ui/index.html
+          unzip -p build/JabarAsisten.apk assets/hashes.txt | cmp - android/hashes.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging build/JabarAsisten.apk > build/manifest.txt
+          grep -F "application-label:'Jabar Asisten'" build/manifest.txt
+          grep -F "package: name='id.jabar.asisten'" build/manifest.txt
       - uses: actions/upload-artifact@v4
-        if: runner.os == 'Linux'
         with:
-          name: LyraEngine-Android
-          path: build/LyraEngine.apk
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        if: runner.os == 'Windows'
-        with:
-          name: LyraEngine-Windows
-          path: LyraEngine-Windows.zip
+          name: JabarAsisten-Android
+          path: build/JabarAsisten.apk
           if-no-files-found: error
   release:
     if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
@@ -64,15 +44,15 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          merge-multiple: true
+          name: JabarAsisten-Android
           path: release
-      - name: Publish verified packages
+      - name: Publish APK
         working-directory: release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          sha256sum LyraEngine.apk LyraEngine-Windows.zip > SHA256SUMS.txt
+          sha256sum JabarAsisten.apk > SHA256SUMS.txt
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "Lyra Engine $GITHUB_REF_NAME" \
-            --notes "Editor 3D Lyra Engine. Android 8+ memakai APK uji bertanda tangan debug. Windows x64 memerlukan WebView2. Simpan proyek lama ke file sebelum memasang. [Buka editor web](https://lyra-engine.vercel.app/)." \
-            LyraEngine.apk LyraEngine-Windows.zip SHA256SUMS.txt
+            --title "Jabar Asisten $GITHUB_REF_NAME" \
+            --notes "APK uji untuk Android 8+. Kontrol lokal dapat digunakan tanpa akun. Masukkan kunci OpenRouter pribadi di Pengaturan untuk obrolan dan Fish Audio. Hai Jabar memerlukan Android 12+ dan pengenal suara lokal. Pemindaian terbatas pada daftar SHA-256 bawaan. Tanda tangan debug sementara." \
+            JabarAsisten.apk SHA256SUMS.txt
