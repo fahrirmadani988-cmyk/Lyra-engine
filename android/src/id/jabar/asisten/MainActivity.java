@@ -39,6 +39,9 @@ public class MainActivity extends Activity {
     private void toast(String message){Toast.makeText(this,message,Toast.LENGTH_LONG).show();}
     private boolean locked(){return getSystemService(KeyguardManager.class).isDeviceLocked();}
     static boolean inFront(){return visible!=null&&visible.hasWindowFocus();}
+    static void meter(int value){
+        if(inFront())visible.event("level",""+value);
+    }
     static void refresh(){if(visible!=null)visible.state();}
     static boolean dispatch(String input){
         MainActivity a=visible;
@@ -114,10 +117,11 @@ public class MainActivity extends Activity {
     private void state(){
         String voiceMode=Companion.voiceMode(this);
         event("theme",Appearance.choice(this),Appearance.active(this));
+        event("voiceOptions",""+prefs.getBoolean("sensitive",true),""+prefs.getBoolean("bgChat",false));
         event("version",Installations.version(this));
         event("state",""+api.has("chat"),""+api.has("voice"),""+prefs.getBoolean("speak",true),
             ""+Companion.floating,""+Companion.wake,""+Installations.hasLegacy(this),""+!"none".equals(voiceMode),""+speaking,
-            ""+Assistant.selected(this),""+prefs.getBoolean("introSeen",false),""+Companion.retrying,""+prefs.getBoolean("quiet",true),voiceMode);
+            ""+Assistant.selected(this),""+prefs.getBoolean("introSeen",false),""+Companion.retrying,""+prefs.getBoolean("quiet",false),voiceMode);
     }
     private void mediaList(){
         event("sessions",DeviceActions.list(this),""+DeviceActions.granted(this),DeviceActions.preferred());
@@ -163,8 +167,21 @@ public class MainActivity extends Activity {
                 }
                 break;
             case "ask":ask(s.trim());break;
+            case "sensitive":
+                prefs.edit().putBoolean("sensitive",!prefs.getBoolean("sensitive",true)).apply();state();break;
+            case "bgChat":
+                if(prefs.getBoolean("bgChat",false)){
+                    prefs.edit().putBoolean("bgChat",false).apply();Companion.cancelReply();state();
+                }else if(!api.has("chat"))toast("Hubungkan kunci obrolan di Pengaturan dulu.");
+                else dialogBuilder().setTitle("Izinkan obrolan latar belakang?")
+                    .setMessage("Saat HP terbuka, pertanyaan setelah panggilan Hai Jabar dikirim sebagai teks ke OpenRouter. Suara HP membacakan jawaban dan orang di sekitar bisa mendengarnya. Mode senyap akan dimatikan.")
+                    .setNegativeButton("Batal",null).setPositiveButton("Izinkan",(dialog,which)->{
+                        prefs.edit().putBoolean("bgChat",true).putBoolean("quiet",false).apply();state();
+                    }).show();
+                break;
             case "quiet":
-                prefs.edit().putBoolean("quiet",!prefs.getBoolean("quiet",true)).apply();state();break;
+                Companion.cancelReply();
+                prefs.edit().putBoolean("quiet",!prefs.getBoolean("quiet",false)).apply();state();break;
             case "sessions":mediaList();break;
             case "choose":
                 if(!DeviceActions.select(this,s))event("control","Sesi tidak tersedia. Perbarui daftar pemutar.");

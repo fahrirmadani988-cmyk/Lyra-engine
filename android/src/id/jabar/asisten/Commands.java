@@ -11,16 +11,27 @@ final class Commands {
         String s=normalize(input);
         return s.matches("(hai|hi|hay|hei|hey) jabar( .*)?") ? s.substring(s.indexOf("jabar")+5).trim() : null;
     }
+    static String detect(java.util.List<String> candidates,boolean sensitive){
+        if(candidates==null)return null;
+        for(int i=0;i<Math.min(candidates.size(),sensitive?5:1);i++){
+            String input=candidates.get(i);
+            if(sensitive)input=normalize(input).replaceFirst("^halo ","hai ").replaceFirst("^((?:hai|hi|hay|hei|hey)) ja bar( |$)","$1 jabar$2");
+            String result=wake(input);
+            // Alternative transcripts may wake Jabar but never execute an action.
+            if(result!=null)return i==0?result:"";
+        }
+        return null;
+    }
     static String[] parse(String input){
         String spoken=wake(input);
         String s=(spoken==null?normalize(input):spoken).replaceFirst("^(tolong|coba) ","");
         if(s.isEmpty())return pair("hi","");
         if(s.matches("(sekarang )?(jam berapa( sekarang)?|waktu)"))return pair("clock","");
-        if(s.matches("(cek |lihat |berapa )?(sisa )?baterai( saya| hp| sekarang)?"))return pair("battery","");
+        if(s.matches("(cek |lihat |berapa )?(sisa )?baterai( saya| hp| sekarang| berapa| berapa persen)?"))return pair("battery","");
         if(s.matches("(kunci|matikan) (layar|hp|ponsel)( saya| ini| sekarang)?"))return pair("lock","");
         if(s.matches("(pindai|scan|cari|periksa) (virus|folder|file|berkas|malware)"))return pair("scan","");
         if(s.matches("(nyalakan|hidupkan|aktifkan|matikan|nonaktifkan) senter"))return pair("torch",s.startsWith("mati")||s.startsWith("non")?"off":"on");
-        if(s.matches("(naikkan|turunkan|kecilkan|besarkan) volume( media)?"))return pair("volume",s.matches("(naikkan|besarkan).*")?"up":"down");
+        if(s.matches("(naikkan|naikin|turunkan|kecilkan|besarkan) volume( media)?"))return pair("volume",s.matches("(naikkan|naikin|besarkan).*")?"up":"down");
         if(s.matches("(lagu|musik|video|trek) (selanjutnya|berikutnya)|lewati lagu|skip lagu"))return pair("next","");
         if(s.matches("(lagu|musik|video|trek) sebelumnya|kembali ke lagu sebelumnya"))return pair("previous","");
         Matcher transport=Pattern.compile("(jeda|jedakan|pause|putar|lanjutkan|lanjut|skip|berikutnya|sebelumnya) (?:musik di |lagu di |video di |di )?([a-z0-9][a-z0-9 +_-]{0,39})").matcher(s);

@@ -67,5 +67,5 @@ jobs:
           sha256sum JabarAsisten.apk > SHA256SUMS.txt
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Jabar Asisten $GITHUB_REF_NAME" \
-            --notes "Jabar Asisten memakai identitas dan sertifikat tetap mulai v1.4.0. Pasang langsung meski versi lama masih ada. Untuk mencopot versi lama, buka Pengaturan → Kelola aplikasi dan nonaktifkan Jabar lama di Aplikasi admin perangkat. Ikon baru berwarna hijau. Versi ini tidak meminta hak admin dan tidak mengunci layar lewat suara. Pengaturan versi lama perlu diatur ulang sekali." \
+            --notes "Buka Pengaturan → Suara & kepekaan untuk mengatur pengenalan panggilan, jawaban suara dan izin obrolan AI di latar belakang. Jabar Asisten memakai identitas dan sertifikat tetap mulai v1.4.0. Pasang langsung meski versi lama masih ada. Untuk mencopot versi lama, buka Pengaturan → Kelola aplikasi dan nonaktifkan Jabar lama di Aplikasi admin perangkat. Ikon baru berwarna hijau. Versi ini tidak meminta hak admin dan tidak mengunci layar lewat suara. Pengaturan versi lama perlu diatur ulang sekali." \
             JabarAsisten.apk SHA256SUMS.txt

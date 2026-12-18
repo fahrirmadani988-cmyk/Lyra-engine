@@ -5,6 +5,10 @@ public class CommandsTest {
         if(!r[0].equals(type)||!r[1].equals(value))throw new AssertionError(command);
     }
     public static void main(String[] args){
+        if(!"jam berapa".equals(Commands.detect(java.util.Arrays.asList("Halo Ja Bar, jam berapa"),true)))throw new AssertionError();
+        if(Commands.detect(java.util.Arrays.asList("halo jabar"),false)!=null)throw new AssertionError();
+        if(Commands.detect(java.util.Arrays.asList("ini hai jabar"),true)!=null)throw new AssertionError();
+        if(!"".equals(Commands.detect(java.util.Arrays.asList("salah","hai jabar buka kamera"),true)))throw new AssertionError();
         expect("Hai Jabar, kunci layar!","lock","");
         expect("Hai Jabar","hi","");
         expect("Buka Kamera","open","kamera");

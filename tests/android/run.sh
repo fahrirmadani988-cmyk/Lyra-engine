@@ -32,7 +32,10 @@ echo "Update kept app preferences"
 adb uninstall id.jabar.asisten.check
 adb uninstall "$pkg"
 # Now exercise the exact signed APK to be published.
-adb install --no-incremental distribution/JabarAsisten.apk
+curl --retry 3 -fsSL https://github.com/fahrirmadani988-cmyk/Lyra-engine/releases/download/v1.4.0/JabarAsisten.apk -o build/stable14.apk
+echo '2f6ed1bc0bcadad8a765b5f92dc8e010730638dde3e08c1d0188281f03efc083  build/stable14.apk' | sha256sum -c -
+adb install --no-incremental build/stable14.apk
+adb install --no-incremental -r distribution/JabarAsisten.apk
 adb shell am start -W -n "$component"
 sleep 4
 adb shell pidof "$pkg"

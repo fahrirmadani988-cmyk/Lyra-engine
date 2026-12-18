@@ -172,6 +172,12 @@ body.covered>header,body.covered>main,body.covered>footer{visibility:hidden}
 #oldFound{margin-top:16px;padding:13px 14px;gap:10px;text-align:left;color:var(--ink);border-radius:18px;background:var(--panel);border:1px solid var(--line)}
 #oldFound span{flex:1;font-size:14px;font-weight:600}
 #oldFound small{margin-top:3px}
+#voicePanel .monitor{display:flex;flex-direction:column;align-items:center;gap:9px;padding:21px 14px;background:radial-gradient(ellipse at top,#7be1ec21,transparent 80%),var(--panel)}
+#meter{display:flex;gap:3px;height:52px;align-items:center;justify-content:center;width:100%}
+#meter i{width:4px;border-radius:9px;background:var(--ice);height:5px;transition:height .12s,opacity .13s;opacity:.48}
+#meter i.hot{opacity:1}
+.monitor small{color:var(--muted);text-align:center}
+.monitor button{padding:10px 24px;background:var(--ink);color:#142637;border-radius:30px;font-size:14px;font-weight:650;margin-top:5px}
 </style>
 <canvas id="vista" aria-hidden="true"></canvas>
 <header>
@@ -184,7 +190,7 @@ body.covered>header,body.covered>main,body.covered>footer{visibility:hidden}
 <div class="scenery">
 <div class="intro"><div id="date"></div><h1 id="hello">Halo.</h1></div>
 <button id="orb" aria-label="Bicara dengan Jabar" data-action="mic"><canvas id="view"></canvas><span class="signal"><i></i><i></i><i></i><i></i><i></i></span></button>
-<button id="listening" data-page="setup"><i class="dot"></i><span id="listenStatus">Atur Hai Jabar</span><span data-icon="next"></span></button>
+<button id="listening" data-page="voicePanel"><i class="dot"></i><span id="listenStatus">Atur Hai Jabar</span><span data-icon="next"></span></button>
 </div>
 <div class="shortcuts"><b>Akses cepat</b><button data-page="commands">Semua <span data-icon="next"></span></button></div>
 <div class="choices">
@@ -276,9 +282,26 @@ body.covered>header,body.covered>main,body.covered>footer{visibility:hidden}
 <button class="option" data-action="appDetails" data-icon="delete"><span>Copot versi ini<small>Buka info aplikasi id.jabar.asisten.stable.</small></span></button>
 </div>
 </section>
+<section hidden class="sheet" id="voicePanel">
+<h2>Suara & kepekaan</h2>
+<div class="group monitor">
+<b id="micTitle">Mikrofon nonaktif</b>
+<div id="meter" aria-hidden="true"></div>
+<small id="micTest">Aktifkan mikrofon untuk mencoba.</small>
+<button data-action="wake" id="micToggle">Aktifkan Hai Jabar</button>
+</div>
+<h3>Saat memakai aplikasi lain</h3>
+<div class="group">
+<button class="option" data-switch="sensitive" data-icon="mic"><span>Lebih peka<small>Kenali variasi “Hai Jabar” dan tunggu hingga 18 detik setelah sapaan.</small></span></button>
+<button class="option" data-switch="spoken" data-icon="sound"><span>Jawaban suara<small>Matikan untuk memakai mode senyap.</small></span></button>
+<button class="option" data-switch="bgChat" data-icon="chat"><span>Obrolan AI<small id="bgInfo">Tanyakan sesuatu tanpa membuka Jabar.</small></span></button>
+</div>
+<p class="note">Coba “Hai Jabar, naikkan volume” atau “Hai Jabar, jeda musik”. Untuk mendengar jawaban, naikkan volume media dan pasang suara bahasa Indonesia di Android.</p>
+</section>
 <section hidden class="sheet" id="settings">
 <h2>Pengaturan</h2>
 <div class="group">
+<button class="option" data-page="voicePanel" data-icon="mic"><span>Suara & kepekaan<small id="voiceSummary">Hai Jabar dan jawaban latar belakang</small></span></button>
 <button class="option" data-page="manage" data-icon="phone"><span>Kelola aplikasi<small id="manageHint">Pembaruan dan pencopotan</small></span></button>
 <button class="option" data-page="themes" data-icon="palette"><span>Tema aplikasi<small id="themeLabel">Liquid Glass</small></span></button>
 <button class="option" data-page="setup" data-icon="float"><span>Asisten & profil pribadi<small id="roleHint">Siapkan asisten bawaan dan kode aktivasi</small></span></button>
@@ -564,9 +587,26 @@ function append(mine,text,source,action){
 function check(button,v){
  button.querySelector('i').classList.toggle('active',v);button.setAttribute('aria-checked',v)
 }
+let meterIdle
+for(let n=0;n<29;n++)$('#meter').appendChild(document.createElement('i'))
+function showLevel(level){
+ all('#meter i').forEach((item,n)=>{
+  const weight=1-Math.abs(14-n)/16
+  item.style.height=(5+weight*(6+level*.4)*(.6+.4*Math.cos(n*2.1+level*.05)))+'px'
+  item.classList.toggle('hot',level>0&&Math.abs(n-14)<1+level*.15)
+ })
+}
+showLevel(0)
 window.receive=(type,...args)=>{
  const [a,b,c]=args
  if(type==='sessions')sessions(JSON.parse(a),b==='true',c)
+ if(type==='level'&&!$('#voicePanel').hidden){
+  showLevel(Number(a));clearTimeout(meterIdle);meterIdle=setTimeout(()=>showLevel(0),350)
+ }
+ if(type==='voiceOptions'){
+  check($('[data-switch=sensitive]'),a==='true')
+  check($('[data-switch=bgChat]'),b==='true')
+ }
  if(type==='control')$('#outcome').textContent=a
  if(type==='version')$('#thisVersion').textContent='Jabar Asisten '+a
  if(type==='theme')chooseTheme(a,b)
@@ -590,6 +630,13 @@ window.receive=(type,...args)=>{
  $('#panelState').textContent=args[3]==='true'?'Aktif · Ketuk untuk mematikan':'Kontrol musik di atas aplikasi lain'
  check($('[data-switch="quiet"]'),args[11]!=='false')
  if(stack[stack.length-1]==='media')bridge('sessions')
+ const aloud=args[11]!=='true'
+ check($('[data-switch=spoken]'),aloud)
+ $('#micTitle').textContent=active?$('#listenStatus').textContent:'Mikrofon nonaktif'
+ $('#micTest').textContent=active?'Coba ucapkan “Hai Jabar, jam berapa?”':'Aktifkan mikrofon untuk mencoba.'
+ $('#micToggle').textContent=active?'Matikan Hai Jabar':'Aktifkan Hai Jabar'
+ $('#voiceSummary').textContent=(active?'Hai Jabar aktif':'Hai Jabar nonaktif')+' · '+(aloud?'Jawaban suara':'Mode senyap')
+ $('#bgInfo').textContent=!aloud?'Dijeda selama mode senyap.':a==='true'?'Jawaban dari OpenRouter saat HP terbuka.':'Hubungkan kunci obrolan di Pengaturan.'
  $('#listening').classList.toggle('on',active)
  const mode=args[12]||(supported?'local':'none')
  const info=mode==='system'?'Pengenal Android · Bisa memakai internet':mode==='local'?'Pengenal lokal · Bisa saat layar terkunci':'Perlu Android 11+ dan layanan pengenal suara'
@@ -631,7 +678,7 @@ all('[data-icon]').forEach(e=>e.insertAdjacentHTML('afterbegin',icon(e.dataset.i
 all('.suggest').forEach(e=>e.insertAdjacentHTML('beforeend',icon('arrow')))
 all('.option:not([data-switch]):not(#auto):not(#systemTheme)').forEach(e=>e.insertAdjacentHTML('beforeend',icon('next')))
 all('[data-switch]').forEach(e=>{
- e.insertAdjacentHTML('beforeend','<i></i>');e.setAttribute('role','switch');e.dataset.action=e.dataset.switch
+ e.insertAdjacentHTML('beforeend','<i></i>');e.setAttribute('role','switch');e.dataset.action=e.dataset.switch==='spoken'?'quiet':e.dataset.switch
 })
 all('[data-action]').forEach(e=>e.onclick=()=>bridge(e.dataset.action))
 all('[data-back]').forEach(e=>e.onclick=backPage)

@@ -19,7 +19,7 @@ public final class Companion extends Service implements RecognitionListener {
     static boolean floating, wake, retrying;
     private MediaPlayer greeting;
     private final Runnable watchdog=()->{
-        if(!wake||this.muted||greeting!=null)return;
+        if(!wake||this.muted||greeting!=null||this.replying)return;
         retry();
     };
     private static SharedPreferences config(Context c){return c.getSharedPreferences("listener",0);}
@@ -38,7 +38,7 @@ public final class Companion extends Service implements RecognitionListener {
     private static String pending,token;
     private static long validUntil;
     private View controls;
-    private boolean quiet(){return getSharedPreferences("options",0).getBoolean("quiet",true);}
+    private boolean quiet(){return getSharedPreferences("options",0).getBoolean("quiet",false);}
     private final Runnable resetNote=()->{
         pending=null;token=null;
         if(wake||floating)post(wake?"Mikrofon aktif · Ucapkan “Hai Jabar”":"Panel mengambang aktif");
@@ -73,7 +73,7 @@ public final class Companion extends Service implements RecognitionListener {
     private boolean muted,ready;
     private long followUp;
     private final Runnable listen=()->{
-        if(!wake||this.muted||greeting!=null)return;
+        if(!wake||this.muted||greeting!=null||this.replying)return;
         try{
             if(recognizer==null){
                 String mode=voiceMode(this);
@@ -85,6 +85,7 @@ public final class Companion extends Service implements RecognitionListener {
             Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
             i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
             i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"id-ID");
+            i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS,sensitive()?5:1);
             i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,true);
             h.removeCallbacks(watchdog);h.postDelayed(watchdog,45000);
             recognizer.startListening(i);
@@ -111,11 +112,11 @@ public final class Companion extends Service implements RecognitionListener {
         if(current==null || !wake)return;
         Companion s=current;s.muted=state;
         s.h.removeCallbacks(s.listen);s.h.removeCallbacks(s.watchdog);
-        if(state){s.stopGreeting();s.followUp=0;}
+        if(state){s.abortReply();s.stopGreeting();s.followUp=0;}
         if(state && s.recognizer!=null)s.recognizer.cancel();
         if(!state)s.later(400);
     }
-    private void later(int delay){h.removeCallbacks(listen);if(!muted&&wake)h.postDelayed(listen,delay);}
+    private void later(int delay){h.removeCallbacks(listen);if(!muted&&wake&&!replying)h.postDelayed(listen,delay);}
     public IBinder onBind(Intent i){return null;}
     public void onCreate(){
         super.onCreate();current=this;
@@ -255,28 +256,81 @@ public final class Companion extends Service implements RecognitionListener {
         h.removeCallbacks(listen);stopGreeting();
         try{
             greeting=Greeting.play(this,()->{
-                stopGreeting();followUp=SystemClock.elapsedRealtime()+12000;later(180);
+                stopGreeting();followUp=SystemClock.elapsedRealtime()+(sensitive()?18000:12000);later(180);
             });
         }catch(Exception e){followUp=SystemClock.elapsedRealtime()+15000;say(Greeting.TEXT);}
     }
+    private long lastMeter;
+    private volatile int turn;
+    private boolean replying;
+    private boolean sensitive(){return getSharedPreferences("options",0).getBoolean("sensitive",true);}
+    private boolean canChat(){
+        return !quiet()&&getSharedPreferences("options",0).getBoolean("bgChat",false)
+            &&!getSystemService(KeyguardManager.class).isDeviceLocked();
+    }
+    static void cancelReply(){
+        if(current!=null&&current.replying){current.abortReply();current.later(350);}
+    }
+    private void abortReply(){
+        turn++;replying=false;
+        if(voice!=null)voice.stop();
+        h.removeCallbacks(timeout);
+    }
+    private final Runnable timeout=()->{abortReply();later(400);};
+    private int beginReply(){
+        h.removeCallbacks(listen);h.removeCallbacks(watchdog);h.removeCallbacks(timeout);
+        replying=true;h.postDelayed(timeout,65000);return ++turn;
+    }
+    private void askBackground(String command){
+        int id=beginReply();
+        status("Jabar sedang menyiapkan jawaban…");
+        new Thread(()->{
+            if(turn!=id||!canChat()){h.post(()->{if(turn==id)timeout.run();});return;}
+            String result;
+            try{result=new OpenRouter(this).chat(command)[0];}
+            catch(Exception e){result="Maaf, obrolan belum tersambung. Periksa internet dan kunci obrolan.";}
+            String answer=result.length()>550?result.substring(0,547)+"…":result;
+            h.post(()->{
+                if(turn!=id)return;
+                if(!canChat()){timeout.run();return;}
+                status("Jawaban suara siap");say(answer);
+            });
+        },"JabarChat").start();
+    }
     private void say(String text){
-        if(ready)voice.speak(text,TextToSpeech.QUEUE_FLUSH,null,"wake");
-        else Toast.makeText(this,text,Toast.LENGTH_SHORT).show();
-        later(2800);
+        int id=beginReply();
+        if(ready){
+            voice.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener(){
+                public void onStart(String key){}
+                public void onDone(String key){finish(key,false);}
+                public void onError(String key){finish(key,true);}
+                private void finish(String key,boolean failed){
+                    h.post(()->{
+                        if(turn!=id||!Integer.toString(id).equals(key))return;
+                        if(failed)status("Periksa suara bahasa Indonesia di pengaturan Android.");
+                        h.removeCallbacks(timeout);replying=false;later(350);
+                    });
+                }
+            });
+            if(voice.speak(text,TextToSpeech.QUEUE_FLUSH,null,Integer.toString(id))==TextToSpeech.SUCCESS)return;
+        }
+        status("Pasang suara bahasa Indonesia di setelan teks ke ucapan Android.");
+        timeout.run();
     }
     public void onResults(Bundle results){
         h.removeCallbacks(watchdog);
-        if(muted||!wake||greeting!=null)return;
+        if(muted||!wake||greeting!=null||this.replying)return;
         recovered();
         java.util.ArrayList<String> list=results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
         String raw=list==null||list.isEmpty()?"":list.get(0);
-        String command=Commands.wake(raw);
+        if(raw.trim().isEmpty()){later(300);return;}
+        String command=Commands.detect(list,sensitive());
         if(command==null && SystemClock.elapsedRealtime()<followUp)command=raw;
-        if(command==null){later(400);return;}
+        if(command==null){later(sensitive()?200:400);return;}
         followUp=0;
         if(command.isEmpty()){
             if(!getSystemService(KeyguardManager.class).isDeviceLocked()&&quiet()&&!MainActivity.inFront()){
-                followUp=SystemClock.elapsedRealtime()+12000;status("Silakan ucapkan perintah");later(220);
+                followUp=SystemClock.elapsedRealtime()+(sensitive()?18000:12000);status("Silakan ucapkan perintah");later(220);
             }else greet();
             return;
         }
@@ -290,15 +344,17 @@ public final class Companion extends Service implements RecognitionListener {
             if(Commands.local(parts[0])){
                 String answer=DeviceActions.run(this,parts[0],parts[1]);
                 status(answer);
-                if(!quiet()&&(parts[0].equals("battery")||parts[0].equals("clock"))){say(answer);return;}
+                if(!quiet()){say(answer);return;}
+            }else if("chat".equals(parts[0])&&canChat()){
+                askBackground(command);return;
             }else defer(command);
         }
         later(1600);
     }
     public void onError(int code){
         h.removeCallbacks(watchdog);
-        if(muted||!wake||greeting!=null)return;
-        if(code==6||code==7){recovered();later(450);return;}
+        if(muted||!wake||greeting!=null||this.replying)return;
+        if(code==6||code==7){recovered();later(sensitive()?220:450);return;}
         if(code==9||code==12||code==13){
             Toast.makeText(this,"Periksa izin mikrofon dan pengenal suara bahasa Indonesia.",Toast.LENGTH_LONG).show();
             wake=false;endListening();change(this,floating,false);MainActivity.refresh();
@@ -329,13 +385,18 @@ public final class Companion extends Service implements RecognitionListener {
     }
     private void endListening(){
         h.removeCallbacks(listen);muted=false;followUp=0;retrying=false;
-        resetRecognizer();stopGreeting();
+        resetRecognizer();abortReply();stopGreeting();
         if(voice!=null){voice.shutdown();voice=null;ready=false;}
     }
     public void onDestroy(){
         wake=floating=false;current=null;pending=token=null;h.removeCallbacks(resetNote);endListening();hideButton();MainActivity.refresh();
         super.onDestroy();
     }
-    public void onReadyForSpeech(Bundle b){if(wake&&retrying)recovered();}public void onBeginningOfSpeech(){}public void onRmsChanged(float v){}
+    public void onReadyForSpeech(Bundle b){if(wake&&retrying)recovered();}public void onBeginningOfSpeech(){}public void onRmsChanged(float v){
+        long now=SystemClock.elapsedRealtime();
+        if(wake&&!muted&&!replying&&now-lastMeter>95){
+            lastMeter=now;MainActivity.meter(Math.min(100,Math.max(0,Math.round((v+2)*7))));
+        }
+    }
     public void onBufferReceived(byte[] b){}public void onEndOfSpeech(){}public void onPartialResults(Bundle b){}public void onEvent(int a,Bundle b){}
 }
