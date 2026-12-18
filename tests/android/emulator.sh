@@ -8,9 +8,16 @@ if [[ -e /dev/kvm && ! -w /dev/kvm ]]; then
     sudo chgrp "$(id -gn)" /dev/kvm
     sudo chmod g+rw /dev/kvm
 fi
-echo no | avdmanager create avd --name jabar11 --package "$image" --device pixel_2
+export ANDROID_USER_HOME="$RUNNER_TEMP/android-user"
+export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+mkdir -p "$ANDROID_AVD_HOME"
+avd="$ANDROID_AVD_HOME/jabar11.avd"
+avdmanager create avd --force --name jabar11 --package "$image" --device pixel_2 --path "$avd" <<<no
+test -f "$avd/config.ini"
+printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-30\n' "$avd" >"$ANDROID_AVD_HOME/jabar11.ini"
+emulator -list-avds
 adb start-server
-emulator -avd jabar11 -no-window -no-boot-anim -no-audio -no-snapshot -gpu swiftshader_indirect -camera-back none -camera-front none >build/emulator.log 2>&1 &
+emulator -avd jabar11 -no-window -no-boot-anim -no-audio -no-snapshot -gpu swiftshader -camera-back none -camera-front none >build/emulator.log 2>&1 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true' EXIT
 for attempt in {1..150}; do

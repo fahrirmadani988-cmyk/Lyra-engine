@@ -2,15 +2,29 @@
 
 Asisten berbahasa Indonesia untuk Android 8 dan yang lebih baru. [Unduh APK uji dari GitHub Releases](https://github.com/fahrirmadani988-cmyk/Lyra-engine/releases/latest/download/JabarAsisten.apk).
 
-<img src="docs/beranda.png" width="305" alt="Beranda Jabar Asisten"> <img src="docs/media.png" width="305" alt="Kontrol media di latar belakang">
+<img src="docs/beranda.png" width="305" alt="Beranda Jabar Asisten"> <img src="docs/tema.png" width="305" alt="Pilihan tema aplikasi">
 
 ## Mulai
 
 1. Di layar awal, ketuk **Asisten bawaan** dan pilih Jabar di dialog sistem. Android dapat membuka setelan aplikasi default pada beberapa HP. Gestur asisten yang didukung HP membuka pilihan suara atau teks. Pilihan ini tidak mengaktifkan mikrofon secara otomatis.
-2. Ketuk **Hai Jabar**, izinkan mikrofon dan notifikasi. Diperlukan pengenal suara lokal bahasa Indonesia di Android 12+. Coba “Hai Jabar, jeda musik” dalam satu kalimat. Saat Mode senyap aktif di latar belakang, Jabar tidak membacakan sapaan saat layar terbuka. Ketuk **Dengar sapaan Jabar** untuk memutar contoh. Dari beranda, ketuk baris Hai Jabar untuk kembali ke penyiapan.
+2. Ketuk **Hai Jabar**, izinkan mikrofon dan notifikasi. Fitur ini memerlukan Android 11 atau lebih baru dengan pengenal suara bahasa Indonesia yang kompatibel. Coba “Hai Jabar, jeda musik” dalam satu kalimat. Saat Mode senyap aktif di latar belakang, Jabar tidak membacakan sapaan saat layar terbuka. Ketuk **Dengar sapaan Jabar** untuk memutar contoh. Dari beranda, ketuk baris Hai Jabar untuk kembali ke penyiapan.
 3. Untuk memakai AI, buka **Profil pribadi** bila memiliki kode privat. Kode membuka dua kunci OpenRouter terenkripsi dan menggantikan kunci yang tersimpan. Jika tidak memiliki kode, gunakan [kunci OpenRouter sendiri](https://openrouter.ai/settings/keys) di **Pengaturan → Kunci obrolan** dan **Kunci Fish Audio S3 Pro**. Jangan berbagi kode atau kunci. Batasi penggunaan akun dan cabut kunci jika terungkap.
 4. Tombol mengambang memerlukan izin tampil di atas aplikasi lain. Tombol J dapat digeser. **Kunci layar** meminta hak admin perangkat hanya untuk mengunci layar. Matikan hak ini sebelum menghapus aplikasi. Android bisa meminta PIN setelah dikunci.
 5. Pilih **Pindai folder** dan tentukan folder lewat pemilih Android. Coba mode baca dahulu. Hapus otomatis perlu persetujuan tersendiri untuk setiap pemindaian. Penghapusan bersifat permanen, termasuk berkas uji yang cocok. Cadangkan berkas penting terlebih dahulu.
+
+## Tema aplikasi
+
+Pilih **Pengaturan → Tema aplikasi**. Ketuk pratinjau untuk langsung menerapkan tema ke beranda, percakapan, pengaturan dan kontrol mengambang. Pilihan tersimpan di HP sampai data aplikasi dihapus atau aplikasi dicopot.
+
+| Tema | Tampilan |
+| --- | --- |
+| Liquid Glass | Biru senja dan panel kaca. Ini tema awal. |
+| Fajar | Langit cerah, warna persik dan teks gelap. |
+| Rimba | Hijau hutan dan aksen mint. |
+| AMOLED | Latar hitam polos dan elemen monokrom. |
+| Ikuti sistem | Fajar untuk mode terang dan Liquid Glass untuk mode gelap. |
+
+<img src="docs/fajar.png" width="210" alt="Fajar"> <img src="docs/rimba.png" width="210" alt="Rimba"> <img src="docs/amoled.png" width="210" alt="AMOLED">
 
 ## Kontrol saat menggunakan aplikasi lain
 
@@ -25,7 +39,7 @@ Pilih **Media** di beranda Liquid Glass. Kontrol perangkat memakai API Android l
 
 ## Akses suara
 
-- Tekan **+** untuk contoh perintah. Mikrofon sekali pakai memakai layanan pengenalan suara Android yang mungkin mengirim audio ke penyedia melalui jaringan. Untuk “Hai Jabar”, pengenalan frasa dilakukan di HP. Sapaan direkam dengan Fish Audio S3 Pro dan diputar dari APK tanpa perlu internet.
+- Tekan **+** untuk contoh perintah. Mikrofon sekali pakai memakai layanan pengenalan suara Android yang mungkin mengirim audio ke penyedia melalui jaringan. Untuk “Hai Jabar”, Android 12+ mengutamakan pengenal di perangkat jika tersedia. Android 11 dan HP yang tidak menyediakan pengenal lokal bisa menggunakan layanan suara sistem dengan persetujuan pengguna. Jabar meminta mode luring, tetapi penyedia layanan sistem dapat memproses audio lewat jaringan sepanjang mode siaga aktif. Jika kamu memerlukan jaminan luring, jangan aktifkan pilihan pengenal sistem. Sapaan direkam dengan Fish Audio S3 Pro dan diputar dari APK tanpa perlu internet.
 - Mode siaga menggunakan layanan latar depan dengan notifikasi yang bisa dihentikan. Jabar mencoba lagi jika pengenal lokal terputus sementara. Saat HP terkunci, hanya sapaan dan jam yang tersedia.
 - Pengenalan suara berjalan dalam sesi berulang dan dapat menguras baterai. Android dapat menunda atau menghentikannya. Jika HP dimulai ulang, ketuk pengingat atau buka Jabar untuk melanjutkan. Pilihan disimpan sampai fitur dimatikan dari aplikasi atau melalui **Hentikan** di notifikasi.
 
@@ -47,10 +61,11 @@ Gunakan JDK 21, Android SDK Platform 35, Build Tools 35.0.0, Python 3 dan variab
 ```sh
 bash tools/android.sh
 mkdir -p build/tests
-javac --release 8 -d build/tests android/src/id/jabar/asisten/Commands.java tests/CommandsTest.java
+javac --release 8 -d build/tests android/src/id/jabar/asisten/{Commands,Preferences}.java tests/{Commands,Preferences}Test.java
+java -cp build/tests id.jabar.asisten.PreferencesTest
 java -cp build/tests id.jabar.asisten.CommandsTest
 ```
 
-APK tersedia di `build/JabarAsisten.apk`. Untuk menguji antarmuka dengan Chromium dan Playwright Python, jalankan `python3 -m http.server 8981 -d ui --bind 127.0.0.1` lalu `python3 tests/layout.py` di terminal lain. Pengujian ini menyimulasikan antarmuka Android. Uji perangkat fisik masih diperlukan untuk mikrofon, admin, overlay, pemindaian dan audio.
+APK tersedia di `build/JabarAsisten.apk`. Untuk menguji antarmuka dengan Chromium dan Playwright Python, jalankan `python3 -m http.server 8981 -d ui --bind 127.0.0.1` lalu `python3 tests/layout.py` dan `python3 tests/themes.py` di terminal lain. Pengujian ini menyimulasikan antarmuka Android. Uji perangkat fisik masih diperlukan untuk mikrofon, admin, overlay, pemindaian dan audio.
 
-GitHub Actions membangun APK dari main. Tag v* juga menerbitkan APK dan SHA256SUMS.txt. Proyek Lyra terdahulu ada di [legacy/lyra](legacy/lyra) dan [rilis sebelumnya](https://github.com/fahrirmadani988-cmyk/Lyra-engine/releases/tag/v0.1.0-build.1).
+GitHub Actions membangun APK dari main. Pengujian instrumentasi API 30 memasang APK uji, memilih tema melalui WebView, menghentikan proses dan memeriksa pilihan saat dijalankan lagi. Tag v* juga menerbitkan APK dan SHA256SUMS.txt. Proyek Lyra terdahulu ada di [legacy/lyra](legacy/lyra) dan [rilis sebelumnya](https://github.com/fahrirmadani988-cmyk/Lyra-engine/releases/tag/v0.1.0-build.1).
