@@ -20,6 +20,21 @@ public class CommandsTest {
         expect("timer 0 detik","chat","timer 0 detik");
         expect("hapus semua data","chat","hapus semua data");
         if(Commands.wake("bukan hai jabar")!=null)throw new AssertionError();
-        System.out.println("15 command checks passed");
+        expect("Hai Jabar, jeda Spotify","pause","spotify");
+        expect("putar musik di YouTube Music","play","youtube music");
+        expect("lanjutkan musik","play","");
+        expect("lagu berikutnya","next","");
+        expect("lagu sebelumnya","previous","");
+        expect("jeda video","pause","");
+        expect("tolong naikkan volume","volume","up");
+        expect("jangan jeda musik","chat","jangan jeda musik");
+        expect("Bagaimana cara jeda musik?","chat","Bagaimana cara jeda musik?");
+        for(String k:new String[]{"open","lock","timer","chat","scan","maps","admin","unknown"}){
+            if(Commands.local(k))throw new AssertionError(k);
+        }
+        for(String k:new String[]{"pause","play","next","previous","toggle","volume","torch","clock","battery"}){
+            if(!Commands.local(k))throw new AssertionError(k);
+        }
+        System.out.println("41 command and background routing checks passed");
     }
 }

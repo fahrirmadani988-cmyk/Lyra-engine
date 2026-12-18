@@ -33,8 +33,35 @@ public final class Companion extends Service implements RecognitionListener {
         if(Build.VERSION.SDK_INT>=33&&c.checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)return;
         if(hear||show)try{change(c,show,hear);}catch(Exception ignored){}
     }
-    static String pending;
-    static long validUntil;
+    private static String pending,token;
+    private static long validUntil;
+    private View controls;
+    private boolean quiet(){return getSharedPreferences("options",0).getBoolean("quiet",true);}
+    private final Runnable resetNote=()->{
+        pending=null;token=null;
+        if(wake||floating)post(wake?"Mikrofon aktif · Ucapkan “Hai Jabar”":"Panel mengambang aktif");
+    };
+    static String take(String id){
+        if(id==null||!id.equals(token))return null;
+        String result=SystemClock.elapsedRealtime()<validUntil?pending:null;
+        token=null;pending=null;
+        if(current!=null){current.h.removeCallbacks(current.resetNote);current.resetNote.run();}
+        return result;
+    }
+    private void post(String text){
+        getSystemService(NotificationManager.class).notify(3,note(text));
+    }
+    private void status(String message){
+        h.removeCallbacks(resetNote);token=null;pending=null;
+        post(message);h.postDelayed(resetNote,9000);
+    }
+    private void defer(String command){
+        h.removeCallbacks(resetNote);
+        pending=command;validUntil=SystemClock.elapsedRealtime()+30000;
+        token=java.util.UUID.randomUUID().toString();
+        post("Ketuk dalam 30 detik untuk melanjutkan");
+        h.postDelayed(resetNote,30000);
+    }
     private SpeechRecognizer recognizer;
     private TextToSpeech voice;
     private WindowManager windows;
@@ -85,13 +112,28 @@ public final class Companion extends Service implements RecognitionListener {
     }
     private Notification note(String line){
         int flags=PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE;
-        PendingIntent open=PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),flags);
+        Intent target=new Intent(this,MainActivity.class);
+        if(token!=null)target.putExtra("request",token);
+        PendingIntent open=PendingIntent.getActivity(this,0,target,flags);
         PendingIntent stop=PendingIntent.getService(this,1,new Intent(this,Companion.class).setAction("stop"),flags);
         return new Notification.Builder(this,"jabar").setSmallIcon(getApplicationInfo().icon)
             .setOngoing(true).setOnlyAlertOnce(true).setContentTitle("Jabar Asisten").setContentText(line)
-            .setContentIntent(open).addAction(new Notification.Action.Builder(null,"Hentikan",stop).build()).build();
+            .setVisibility(Notification.VISIBILITY_PRIVATE).setContentIntent(open)
+            .addAction(mediaAction("toggle","Putar / jeda",2))
+            .addAction(mediaAction("next","Berikutnya",3))
+            .addAction(new Notification.Action.Builder(null,"Hentikan",stop).build()).build();
+    }
+    private Notification.Action mediaAction(String action,String label,int request){
+        PendingIntent click=PendingIntent.getService(this,request,new Intent(this,Companion.class).setAction(action),
+            PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+        return new Notification.Action.Builder(null,label,click).build();
     }
     public int onStartCommand(Intent i,int flags,int id){
+        if(i!=null&&("next".equals(i.getAction())||"toggle".equals(i.getAction()))){
+            if(!wake&&!floating){stopSelf();return START_NOT_STICKY;}
+            status(DeviceActions.run(this,i.getAction(),""));
+            return wake?START_STICKY:START_NOT_STICKY;
+        }
         if(i!=null && "stop".equals(i.getAction())){
             remember(this,false,false);stopSelf();return START_NOT_STICKY;
         }
@@ -123,13 +165,16 @@ public final class Companion extends Service implements RecognitionListener {
         int size=(int)(54*getResources().getDisplayMetrics().density);
         TextView button=new TextView(this);button.setText("J");button.setTextColor(Color.WHITE);
         button.setTextSize(26);button.setTypeface(Typeface.SERIF,Typeface.BOLD);button.setGravity(Gravity.CENTER);
-        button.setContentDescription("Buka Jabar Asisten");
+        button.setContentDescription("Panel media Jabar");
         GradientDrawable circle=new GradientDrawable();circle.setShape(GradientDrawable.OVAL);
-        circle.setColor(0xffb8421e);button.setBackground(circle);
+        circle.setColor(0xdc234269);circle.setStroke(dp(1),0xc0ffffff);button.setBackground(circle);
         WindowManager.LayoutParams p=new WindowManager.LayoutParams(size,size,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,PixelFormat.TRANSLUCENT);
         p.gravity=Gravity.TOP|Gravity.LEFT;p.y=4*size;p.x=12;
-        button.setOnClickListener(v->openApp());
+        button.setOnClickListener(v->{
+            if(controls!=null)hideControls();
+            else if(!getSystemService(KeyguardManager.class).isDeviceLocked())showControls(p);
+        });
         button.setOnTouchListener(new View.OnTouchListener(){
             float x,y;int a,b;boolean moved;
             public boolean onTouch(View v,MotionEvent e){
@@ -137,14 +182,47 @@ public final class Companion extends Service implements RecognitionListener {
                 else if(e.getAction()==2){
                     float dx=e.getRawX()-x,dy=e.getRawY()-y;
                     if(Math.hypot(dx,dy)>size*.16)moved=true;
-                    if(moved){p.x=Math.max(0,(int)(a+dx));p.y=Math.max(0,(int)(b+dy));windows.updateViewLayout(button,p);}
+                    if(moved){hideControls();p.x=Math.max(0,Math.min(getResources().getDisplayMetrics().widthPixels-size,(int)(a+dx)));p.y=Math.max(0,Math.min(getResources().getDisplayMetrics().heightPixels-size,(int)(b+dy)));windows.updateViewLayout(button,p);}
                 }else if(e.getAction()==1&&!moved)v.performClick();
                 return true;
             }
         });
         windows.addView(button,p);bubble=button;
     }
-    private void hideButton(){if(bubble!=null){try{windows.removeView(bubble);}catch(Exception ignored){}bubble=null;}}
+    private int dp(int value){return (int)(value*getResources().getDisplayMetrics().density+.5f);}
+    private final Runnable collapse=this::hideControls;
+    private void hideControls(){
+        h.removeCallbacks(collapse);
+        if(controls!=null){try{windows.removeView(controls);}catch(Exception ignored){}controls=null;}
+    }
+    private void showControls(WindowManager.LayoutParams source){
+        LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER);
+        GradientDrawable glass=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xf0385579,0xea102a47});
+        glass.setCornerRadius(dp(28));glass.setStroke(dp(1),0x99f1f9ff);bar.setBackground(glass);
+        String[] icons={"−","⏮","⏯","⏭","+","J","×"};
+        String[] labels={"Turunkan volume","Sebelumnya","Putar atau jeda","Berikutnya","Naikkan volume","Buka Jabar","Tutup"};
+        String[] actions={"volume","previous","toggle","next","volume","app","close"};
+        for(int i=0;i<icons.length;i++){
+            final int idx=i;
+            TextView v=new TextView(this);v.setText(icons[i]);v.setTextSize(19);v.setTextColor(Color.WHITE);
+            v.setGravity(Gravity.CENTER);v.setContentDescription(labels[i]);
+            v.setOnClickListener(b->{
+                if(getSystemService(KeyguardManager.class).isDeviceLocked()){hideControls();return;}
+                if(idx>=5){hideControls();if(idx==5)try{openApp();}catch(Exception ignored){}return;}
+                status(DeviceActions.run(this,actions[idx],idx==0?"down":idx==4?"up":""));
+                h.removeCallbacks(collapse);h.postDelayed(collapse,5500);
+            });
+            bar.addView(v,new LinearLayout.LayoutParams(0,dp(54),1f));
+        }
+        int width=getResources().getDisplayMetrics().widthPixels,height=getResources().getDisplayMetrics().heightPixels;
+        int size=Math.min(width-dp(12),dp(344));
+        WindowManager.LayoutParams pos=new WindowManager.LayoutParams(size,dp(54),WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,PixelFormat.TRANSLUCENT);
+        pos.gravity=Gravity.TOP|Gravity.LEFT;pos.x=Math.max(0,Math.min(width-size,source.x));
+        pos.y=source.y+dp(128)<height?source.y+dp(58):Math.max(0,source.y-dp(58));
+        try{windows.addView(bar,pos);controls=bar;h.postDelayed(collapse,5500);}catch(Exception ignored){}
+    }
+    private void hideButton(){hideControls();if(bubble!=null){try{windows.removeView(bubble);}catch(Exception ignored){}bubble=null;}}
     private void openApp(){startActivity(new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP));}
     private void stopGreeting(){
         if(greeting!=null){greeting.release();greeting=null;}
@@ -173,7 +251,10 @@ public final class Companion extends Service implements RecognitionListener {
         if(command==null){later(400);return;}
         followUp=0;
         if(command.isEmpty()){
-            greet();return;
+            if(!getSystemService(KeyguardManager.class).isDeviceLocked()&&quiet()&&!MainActivity.inFront()){
+                followUp=SystemClock.elapsedRealtime()+12000;status("Silakan ucapkan perintah");later(220);
+            }else greet();
+            return;
         }
         if(getSystemService(KeyguardManager.class).isDeviceLocked()){
             if("clock".equals(Commands.parse(command)[0]))say("Sekarang pukul "+android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date()));
@@ -181,9 +262,12 @@ public final class Companion extends Service implements RecognitionListener {
             return;
         }
         if(!MainActivity.dispatch(command)){
-            pending=command;validUntil=SystemClock.elapsedRealtime()+15000;
-            getSystemService(NotificationManager.class).notify(3,note("Ketuk untuk melanjutkan perintah suara"));
-            if(floating)try{openApp();}catch(Exception ignored){}
+            String[] parts=Commands.parse(command);
+            if(Commands.local(parts[0])){
+                String answer=DeviceActions.run(this,parts[0],parts[1]);
+                status(answer);
+                if(!quiet()&&(parts[0].equals("battery")||parts[0].equals("clock"))){say(answer);return;}
+            }else defer(command);
         }
         later(1600);
     }
@@ -225,7 +309,7 @@ public final class Companion extends Service implements RecognitionListener {
         if(voice!=null){voice.shutdown();voice=null;ready=false;}
     }
     public void onDestroy(){
-        wake=floating=false;current=null;pending=null;endListening();hideButton();MainActivity.refresh();
+        wake=floating=false;current=null;pending=token=null;h.removeCallbacks(resetNote);endListening();hideButton();MainActivity.refresh();
         super.onDestroy();
     }
     public void onReadyForSpeech(Bundle b){if(wake&&retrying)recovered();}public void onBeginningOfSpeech(){}public void onRmsChanged(float v){}

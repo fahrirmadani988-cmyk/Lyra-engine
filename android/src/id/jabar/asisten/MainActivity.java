@@ -5,7 +5,7 @@ import android.app.admin.DevicePolicyManager;
 import android.content.*;
 import android.content.pm.*;
 import android.graphics.Color;
-import android.hardware.camera2.*;
+
 import android.media.*;
 import android.net.Uri;
 import android.os.*;
@@ -38,8 +38,10 @@ public class MainActivity extends Activity {
     private ComponentName admin;
     private String permissionAction="";
     private boolean restoreChecked,assistInvocation;
+    private String pendingToken;
     private void toast(String message){Toast.makeText(this,message,Toast.LENGTH_LONG).show();}
     private boolean locked(){return getSystemService(KeyguardManager.class).isDeviceLocked();}
+    static boolean inFront(){return visible!=null&&visible.hasWindowFocus();}
     static void refresh(){if(visible!=null)visible.state();}
     static boolean dispatch(String input){
         MainActivity a=visible;
@@ -48,12 +50,14 @@ public class MainActivity extends Activity {
     }
     private void resumeCommand(){
         if(!loaded||visible!=this||locked())return;
-        String s=Companion.pending;
-        Companion.pending=null;
-        if(s!=null && SystemClock.elapsedRealtime()<Companion.validUntil)ask(s);
+        if(pendingToken==null)return;
+        String s=Companion.take(pendingToken);
+        pendingToken=null;
+        if(s!=null)ask(s);
     }
     protected void onCreate(Bundle b){
         super.onCreate(b);
+        pendingToken=getIntent().getStringExtra("request");
         assistInvocation=Intent.ACTION_ASSIST.equals(getIntent().getAction());
         api=new OpenRouter(this);
         prefs=getSharedPreferences("options",0);
@@ -70,7 +74,7 @@ public class MainActivity extends Activity {
             }
         });
         page=new WebView(this);
-        page.setBackgroundColor(Color.rgb(250,248,243));
+        page.setBackgroundColor(Color.rgb(20,41,67));
         if(Build.VERSION.SDK_INT>=35)page.setOnApplyWindowInsetsListener((v,in)->{
             android.graphics.Insets x=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
             v.setPadding(x.left,x.top,x.right,x.bottom);return WindowInsets.CONSUMED;
@@ -104,10 +108,14 @@ public class MainActivity extends Activity {
     private void state(){
         event("state",""+api.has("chat"),""+api.has("voice"),""+prefs.getBoolean("speak",true),
             ""+Companion.floating,""+Companion.wake,""+policy.isAdminActive(admin),""+Companion.supported(this),""+speaking,
-            ""+Assistant.selected(this),""+prefs.getBoolean("introSeen",false),""+Companion.retrying);
+            ""+Assistant.selected(this),""+prefs.getBoolean("introSeen",false),""+Companion.retrying,""+prefs.getBoolean("quiet",true));
+    }
+    private void mediaList(){
+        event("sessions",DeviceActions.list(this),""+DeviceActions.granted(this),DeviceActions.preferred());
     }
     protected void onNewIntent(Intent intent){
         super.onNewIntent(intent);
+        pendingToken=intent.getStringExtra("request");resumeCommand();
         assistInvocation=Intent.ACTION_ASSIST.equals(intent.getAction());
         showAssist();
     }
@@ -140,6 +148,22 @@ public class MainActivity extends Activity {
     private void handle(String action,String s){
         switch(action){
             case "ask":ask(s.trim());break;
+            case "quiet":
+                prefs.edit().putBoolean("quiet",!prefs.getBoolean("quiet",true)).apply();state();break;
+            case "sessions":mediaList();break;
+            case "choose":
+                if(!DeviceActions.select(this,s))event("control","Sesi tidak tersedia. Perbarui daftar pemutar.");
+                else event("control",s.isEmpty()?"Mengikuti pemutar utama Android.":"Pilihan ini juga berlaku untuk panel dan notifikasi.");
+                mediaList();break;
+            case "mediaAccess":
+                if(DeviceActions.granted(this))startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+                else confirm("Kontrol pemutar tertentu?","Android meminta akses notifikasi yang luas untuk melihat sesi media. Jabar hanya memakai nama aplikasi dan status pemutar. Isi notifikasi tidak diproses atau dikirim. Tanpa izin ini, kamu tetap bisa mengontrol pemutar utama.","Ke pengaturan",()->startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
+                break;
+            case "control":
+                String[] input=s.split(":",2);
+                if(input.length!=2||!input[0].matches("play|pause|next|previous|toggle|volume"))return;
+                event("control",DeviceActions.run(this,input[0],input[1]));
+                page.postDelayed(()->{if(visible==this&&loaded)mediaList();},550);break;
             case "role":Assistant.request(this);break;
             case "rolesettings":Assistant.openSettings(this);break;
             case "introSeen":prefs.edit().putBoolean("introSeen",true).apply();break;
@@ -156,12 +180,12 @@ public class MainActivity extends Activity {
                 break;
             case "float":
                 if(Companion.floating)Companion.change(this,false,Companion.wake);
-                else confirm("Tombol mengambang","Tombol J bisa digeser di atas aplikasi lain. Ketuk untuk membuka Jabar. Hentikan lewat notifikasi.","Lanjut",()->enable("float"));
+                else confirm("Tombol mengambang","Geser tombol di atas aplikasi lain. Ketuk untuk kontrol media dan volume tanpa pindah aplikasi. Hentikan lewat notifikasi.","Lanjut",()->enable("float"));
                 break;
             case "wake":
                 if(Companion.wake)Companion.change(this,Companion.floating,false);
                 else if(!Companion.supported(this))toast("Perlu Android 12+ dan pengenal suara lokal.");
-                else confirm("Dengarkan “Hai Jabar”?","Jabar tetap mendengarkan di perangkat saat aplikasi ditutup dan layar terkunci. Pilihan ini disimpan sampai kamu mematikannya. Setelah HP dimulai ulang, ketuk pengingat untuk melanjutkan. Ini memakai baterai. Saat terbuka, pertanyaan AI dikirim ke OpenRouter. Hentikan lewat notifikasi.","Aktifkan",()->enable("wake"));
+                else confirm("Dengarkan “Hai Jabar”?","Jabar tetap mendengarkan di perangkat saat aplikasi ditutup dan layar terkunci. Pilihan ini disimpan sampai kamu mematikannya. Setelah HP dimulai ulang, ketuk pengingat untuk melanjutkan. Ini memakai baterai. Kontrol media, volume, senter, baterai dan jam diproses di HP. Saat di latar belakang, ketuk notifikasi untuk melanjutkan pertanyaan AI. Hentikan lewat notifikasi.","Aktifkan",()->enable("wake"));
                 break;
             case "speak":
                 prefs.edit().putBoolean("speak",!prefs.getBoolean("speak",true)).apply();
@@ -273,25 +297,13 @@ public class MainActivity extends Activity {
             switch(cmd[0]){
                 case "hi":event("reply","Ya, aku dengar. Ada yang bisa kubantu?","Fish Audio S3 Pro");
                     if(prefs.getBoolean("speak",true))greeting();return;
-                case "clock":reply("Sekarang pukul "+android.text.format.DateFormat.getTimeFormat(this).format(new Date())+".");return;
-                case "battery":
-                    int power=getSystemService(BatteryManager.class).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
-                    reply(power>=0&&power<=100?"Baterai tersisa "+power+" persen.":"Informasi baterai tidak tersedia.");return;
+                case "clock":case "battery":case "torch":
+                    reply(DeviceActions.run(this,cmd[0],arg));return;
+                case "play":case "pause":case "toggle":case "next":case "previous":case "volume":
+                    event("reply",DeviceActions.run(this,cmd[0],arg),"Perangkat");return;
                 case "lock":
                     if(!policy.isAdminActive(admin)){event("reply","Aktifkan Kunci layar di Pengaturan terlebih dahulu.","Izin diperlukan","admin");return;}
                     policy.lockNow();event("reply","Layar dikunci.","Perangkat");return;
-                case "volume":
-                    getSystemService(AudioManager.class).adjustStreamVolume(AudioManager.STREAM_MUSIC,arg.equals("up")?1:-1,AudioManager.FLAG_SHOW_UI);
-                    reply("Volume media disesuaikan.");return;
-                case "torch":
-                    CameraManager cm=getSystemService(CameraManager.class);
-                    for(String id:cm.getCameraIdList()){
-                        CameraCharacteristics c=cm.getCameraCharacteristics(id);
-                        if(Boolean.TRUE.equals(c.get(CameraCharacteristics.FLASH_INFO_AVAILABLE)) && Integer.valueOf(1).equals(c.get(CameraCharacteristics.LENS_FACING))){
-                            cm.setTorchMode(id,arg.equals("on"));reply(arg.equals("on")?"Senter menyala.":"Senter dimatikan.");return;
-                        }
-                    }
-                    reply("Senter tidak tersedia.");return;
                 case "timer":
                     startActivity(new Intent(AlarmClock.ACTION_SET_TIMER).putExtra(AlarmClock.EXTRA_LENGTH,Integer.parseInt(arg)).putExtra(AlarmClock.EXTRA_SKIP_UI,false));
                     event("reply","Periksa durasi di aplikasi Jam.","Perangkat");return;

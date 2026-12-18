@@ -31,6 +31,8 @@ jobs:
           unzip -p build/JabarAsisten.apk assets/profile.bin | cmp - android/profile.bin
           "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump xmltree build/JabarAsisten.apk --file AndroidManifest.xml > build/tree.txt
           grep -F "android.intent.action.ASSIST" build/tree.txt
+          grep -F "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" build/tree.txt
+          if grep -Fq "android.permission.BIND_ACCESSIBILITY_SERVICE" build/tree.txt; then exit 1; fi
           "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging build/JabarAsisten.apk > build/manifest.txt
           grep -F "application-label:'Jabar Asisten'" build/manifest.txt
           grep -F "package: name='id.jabar.asisten'" build/manifest.txt
@@ -58,5 +60,5 @@ jobs:
           sha256sum JabarAsisten.apk > SHA256SUMS.txt
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Jabar Asisten $GITHUB_REF_NAME" \
-            --notes "APK uji untuk Android 8+. Tampilan baru, permintaan asisten bawaan, sapaan Fish Audio S3 Pro offline dan pemulihan sesi suara. Hai Jabar memerlukan Android 12+ dan pengenal suara lokal. Gunakan profil pribadi atau masukkan kunci sendiri. Jika versi sebelumnya terpasang, nonaktifkan hak admin Jabar dan copot versi lama sebelum memasang karena tanda tangan debug berbeda." \
+            --notes "APK uji untuk Android 8+. Liquid Glass, kontrol media di latar belakang dan panel mini. Tanpa server MCP. Akses notifikasi opsional untuk memilih pemutar tertentu. Hai Jabar memerlukan Android 12+ dan pengenal suara lokal. Gunakan profil pribadi atau masukkan kunci sendiri. Jika versi sebelumnya terpasang, nonaktifkan hak admin Jabar dan copot versi lama sebelum memasang karena tanda tangan debug berbeda." \
             JabarAsisten.apk SHA256SUMS.txt

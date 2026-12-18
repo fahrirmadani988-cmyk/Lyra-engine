@@ -2,27 +2,38 @@
 
 Asisten berbahasa Indonesia untuk Android 8 dan yang lebih baru. [Unduh APK uji dari GitHub Releases](https://github.com/fahrirmadani988-cmyk/Lyra-engine/releases/latest/download/JabarAsisten.apk).
 
-<img src="docs/beranda.png" width="305" alt="Beranda Jabar Asisten"> <img src="docs/asisten.png" width="305" alt="Penyiapan Jabar Asisten">
+<img src="docs/beranda.png" width="305" alt="Beranda Jabar Asisten"> <img src="docs/media.png" width="305" alt="Kontrol media di latar belakang">
 
 ## Mulai
 
 1. Di layar awal, ketuk **Asisten bawaan** dan pilih Jabar di dialog sistem. Android dapat membuka setelan aplikasi default pada beberapa HP. Gestur asisten yang didukung HP membuka pilihan suara atau teks. Pilihan ini tidak mengaktifkan mikrofon secara otomatis.
-2. Ketuk **Hai Jabar**, izinkan mikrofon dan notifikasi. Diperlukan pengenal suara lokal bahasa Indonesia di Android 12+. Coba “Hai Jabar”, tunggu sapaan, lalu ucapkan perintah. Ketuk **Dengar sapaan Jabar** untuk memutar contoh. Dari beranda, ketuk baris Hai Jabar untuk kembali ke penyiapan.
+2. Ketuk **Hai Jabar**, izinkan mikrofon dan notifikasi. Diperlukan pengenal suara lokal bahasa Indonesia di Android 12+. Coba “Hai Jabar, jeda musik” dalam satu kalimat. Saat Mode senyap aktif di latar belakang, Jabar tidak membacakan sapaan saat layar terbuka. Ketuk **Dengar sapaan Jabar** untuk memutar contoh. Dari beranda, ketuk baris Hai Jabar untuk kembali ke penyiapan.
 3. Untuk memakai AI, buka **Profil pribadi** bila memiliki kode privat. Kode membuka dua kunci OpenRouter terenkripsi dan menggantikan kunci yang tersimpan. Jika tidak memiliki kode, gunakan [kunci OpenRouter sendiri](https://openrouter.ai/settings/keys) di **Pengaturan → Kunci obrolan** dan **Kunci Fish Audio S3 Pro**. Jangan berbagi kode atau kunci. Batasi penggunaan akun dan cabut kunci jika terungkap.
 4. Tombol mengambang memerlukan izin tampil di atas aplikasi lain. Tombol J dapat digeser. **Kunci layar** meminta hak admin perangkat hanya untuk mengunci layar. Matikan hak ini sebelum menghapus aplikasi. Android bisa meminta PIN setelah dikunci.
 5. Pilih **Pindai folder** dan tentukan folder lewat pemilih Android. Coba mode baca dahulu. Hapus otomatis perlu persetujuan tersendiri untuk setiap pemindaian. Penghapusan bersifat permanen, termasuk berkas uji yang cocok. Cadangkan berkas penting terlebih dahulu.
 
+## Kontrol saat menggunakan aplikasi lain
+
+Pilih **Media** di beranda Liquid Glass. Kontrol perangkat memakai API Android langsung dan tidak memerlukan server MCP. Obrolan AI serta pembacaan teks dinamis tetap dapat terhubung langsung ke OpenRouter.
+
+- **Pemutar utama** mengikuti tujuan tombol media Android. Coba “Jeda musik”, “Lanjutkan musik”, “Lagu berikutnya”, “Lagu sebelumnya”, atau “Turunkan volume”. Kemampuan setiap pemutar bergantung pada dukungan aplikasi. Volume berlaku untuk media di HP.
+- **Pilih pemutar** memungkinkan kontrol sesi media aplikasi tertentu. Android meminta akses notifikasi untuk menemukan sesi tersebut. Izin ini luas dan opsional. Kode hanya meminta sesi media dan tidak memproses atau mengirim isi notifikasi. Di beberapa versi Android, sistem membatasi izin ini untuk APK yang dipasang manual. Pengguna dapat tetap menggunakan pemutar utama.
+- Putar media dahulu, ketuk **Perbarui**, kemudian pilih nama aplikasi. Pilihan ini berlaku juga untuk tombol panel mini, notifikasi dan perintah suara umum selama proses Jabar hidup. Perintah seperti “Jeda Spotify” menyasar pemutar dengan nama itu jika sesinya aktif. Jika sesi berakhir, pilih ulang. Jabar tidak membuka aplikasi lain secara otomatis.
+- **Panel mengambang** memerlukan izin tampil di atas aplikasi lain. Ketuk tombol J untuk menampilkan kontrol ringkas yang menutup sendiri. Geser tombol untuk memindahkannya. Pilih J di panel untuk membuka aplikasi lengkap. Notifikasi layanan juga menyediakan tombol putar/jeda dan berikutnya.
+- **Mode senyap** aktif sejak awal. Saat memakai aplikasi lain, hasil perintah muncul dalam notifikasi layanan. Perintah lokal yang diizinkan mencakup media, volume, senter, jam dan baterai. Mode ini tidak membisukan suara yang dibuat oleh sistem pengenal Android atau musik yang sengaja diputar.
+- Permintaan lain seperti kamera, peta, pemindaian, timer, dan pertanyaan AI menunggu ketukan notifikasi selama 30 detik. Jika dibiarkan, permintaan dibatalkan. Jabar tidak dapat melihat layar, membaca percakapan pribadi atau menekan tombol aplikasi lain secara bebas.
+
 ## Akses suara
 
 - Tekan **+** untuk contoh perintah. Mikrofon sekali pakai memakai layanan pengenalan suara Android yang mungkin mengirim audio ke penyedia melalui jaringan. Untuk “Hai Jabar”, pengenalan frasa dilakukan di HP. Sapaan direkam dengan Fish Audio S3 Pro dan diputar dari APK tanpa perlu internet.
-- Mode siaga menggunakan layanan latar depan dengan notifikasi yang bisa dihentikan. Jabar mencoba lagi jika pengenal lokal terputus sementara. Saat HP terkunci, hanya sapaan dan jam yang tersedia. Saat Jabar di latar belakang, ketuk notifikasi perintah jika aplikasi tidak terbuka otomatis.
+- Mode siaga menggunakan layanan latar depan dengan notifikasi yang bisa dihentikan. Jabar mencoba lagi jika pengenal lokal terputus sementara. Saat HP terkunci, hanya sapaan dan jam yang tersedia.
 - Pengenalan suara berjalan dalam sesi berulang dan dapat menguras baterai. Android dapat menunda atau menghentikannya. Jika HP dimulai ulang, ketuk pengingat atau buka Jabar untuk melanjutkan. Pilihan disimpan sampai fitur dimatikan dari aplikasi atau melalui **Hentikan** di notifikasi.
 
 ## Batasan dan privasi
 
 - Profil menggunakan AES-GCM dengan kunci acak yang terpisah dari APK. Siapa pun yang mendapat kode dan paket bisa membuka kedua kunci. Perlakukan kode seperti kata sandi. Menghapus kunci di HP tidak membatalkan kunci di akun OpenRouter. Kode tidak dikirim ke layanan eksternal.
 
-- Perintah lokal mencakup jam, baterai, volume, senter, timer, peta, membuka aplikasi, kunci layar, dan membuka pemindai. Respons model tidak dapat menjalankan perintah. Beberapa tindakan memerlukan konfirmasi sistem.
+- Perintah lokal mencakup kontrol media, jam, baterai, volume, senter, timer, peta, membuka aplikasi, kunci layar, dan membuka pemindai. Respons model tidak dapat menjalankan perintah. Beberapa tindakan memerlukan konfirmasi sistem.
 - Di luar perintah lokal, pertanyaan dan sampai enam pasang pesan AI sebelumnya dikirim langsung ke OpenRouter bila ada kunci. Aplikasi mencoba `meta/muse-ember:free`, kemudian `openrouter/free` bila model tidak tersedia. Tarif masukan dan keluaran dibatasi nol. Ketersediaan dan kuota bergantung pada penyedia.
 - Saat Fish Audio diaktifkan, teks jawaban yang dibacakan dikirim ke OpenRouter melalui `fish-audio/s3-pro:free`. Jika gagal, aplikasi mencoba mesin TTS Android. Mesin ini mungkin memerlukan jaringan. Bacaan dibatasi 3.900 karakter pertama. Matikan **Bacakan jawaban** untuk menonaktifkan pemutaran otomatis.
 - Kunci disimpan dengan AES-GCM dari Android Keystore di perangkat. Pesan disimpan di memori sesi. Tombol obrolan baru menghapus sesi lokal. Kebijakan data layanan eksternal tetap berlaku.

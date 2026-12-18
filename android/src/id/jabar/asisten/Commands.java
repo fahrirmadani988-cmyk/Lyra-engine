@@ -21,6 +21,15 @@ final class Commands {
         if(s.matches("(pindai|scan|cari|periksa) (virus|folder|file|berkas|malware)"))return pair("scan","");
         if(s.matches("(nyalakan|hidupkan|aktifkan|matikan|nonaktifkan) senter"))return pair("torch",s.startsWith("mati")||s.startsWith("non")?"off":"on");
         if(s.matches("(naikkan|turunkan|kecilkan|besarkan) volume( media)?"))return pair("volume",s.matches("(naikkan|besarkan).*")?"up":"down");
+        if(s.matches("(lagu|musik|video|trek) (selanjutnya|berikutnya)|lewati lagu|skip lagu"))return pair("next","");
+        if(s.matches("(lagu|musik|video|trek) sebelumnya|kembali ke lagu sebelumnya"))return pair("previous","");
+        Matcher transport=Pattern.compile("(jeda|jedakan|pause|putar|lanjutkan|lanjut|skip|berikutnya|sebelumnya) (?:musik di |lagu di |video di |di )?([a-z0-9][a-z0-9 +_-]{0,39})").matcher(s);
+        if(transport.matches()){
+            String verb=transport.group(1),name=transport.group(2);
+            if(name.matches("musik|lagu|video|media|pemutar"))name="";
+            String action=verb.matches("jeda|jedakan|pause")?"pause":verb.matches("skip|berikutnya")?"next":verb.equals("sebelumnya")?"previous":"play";
+            return pair(action,name);
+        }
         Matcher m=Pattern.compile("(?:(?:pasang|atur|buat|setel) )?timer(?: selama)? ([0-9]{1,3}) (menit|detik|jam)").matcher(s);
         if(m.matches()){
             int secs=Integer.parseInt(m.group(1))*(m.group(2).equals("jam")?3600:m.group(2).equals("menit")?60:1);
@@ -29,6 +38,9 @@ final class Commands {
         if(s.startsWith("arah ke "))return pair("maps",s.substring(8));
         if(s.startsWith("buka ") && s.length()<52)return pair("open",s.substring(5).replaceFirst("^aplikasi ",""));
         return pair("chat",input);
+    }
+    static boolean local(String action){
+        return action.matches("play|pause|next|previous|toggle|volume|battery|clock|torch");
     }
     static String[] pair(String a,String b){return new String[]{a,b};}
 }

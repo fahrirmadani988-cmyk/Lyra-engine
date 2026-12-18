@@ -49,4 +49,27 @@ with sync_playwright() as pw:
         p.locator('#startTalk').click()
         assert p.evaluate('calls.pop()[0]')=='mic'
         assert not errors,errors
+        p.locator('#home [data-page="media"]').click()
+        assert p.evaluate('calls.pop()[0]')=='sessions'
+        p.evaluate("""receive('sessions','[]','false','')""")
+        assert 'Izinkan' in p.locator('#authorize').inner_text()
+        p.screenshot(path=f'build/media-{w}.png')
+        p.locator('[data-control="toggle"]').click()
+        assert p.evaluate('calls.pop()')==['control','toggle:']
+        p.locator('[data-switch="quiet"]').click()
+        assert p.evaluate('calls.pop()[0]')=='quiet'
+        sample='[{"id":"test.player","name":"Contoh Musik","playing":true}]'
+        p.evaluate("v=>receive('sessions',v,'true','')",sample)
+        p.locator('#players button').last.click()
+        assert p.evaluate('calls.pop()')==['choose','test.player']
+        p.evaluate("v=>receive('sessions',v,'true','test.player')",sample)
+        p.locator('[data-control="next"]').click()
+        assert p.evaluate('calls.pop()')==['control','next:test.player']
+        p.locator('[data-control="down"]').click()
+        assert p.evaluate('calls.pop()')==['control','volume:down']
+        p.evaluate("""receive('sessions','[]','true','test.player')""")
+        assert 'Sesi tidak tersedia' in p.locator('#target').inner_text()
+        p.locator('[data-control="previous"]').click()
+        assert p.evaluate('calls.pop()')==['control','previous:test.player']
+        assert not errors,errors
         p.close()
