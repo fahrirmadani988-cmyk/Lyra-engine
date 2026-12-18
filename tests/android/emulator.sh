@@ -17,7 +17,7 @@ test -f "$avd/config.ini"
 printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-30\n' "$avd" >"$ANDROID_AVD_HOME/jabar11.ini"
 emulator -list-avds
 adb start-server
-emulator -avd jabar11 -no-window -no-boot-anim -no-audio -no-snapshot -gpu swiftshader -camera-back none -camera-front none >build/emulator.log 2>&1 &
+emulator -avd jabar11 -no-window -no-boot-anim -no-audio -no-snapshot -gpu swiftshader -feature -Vulkan -camera-back none -camera-front none >build/emulator.log 2>&1 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true' EXIT
 for attempt in {1..150}; do
