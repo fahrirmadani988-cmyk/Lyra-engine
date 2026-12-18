@@ -28,7 +28,8 @@ public final class Check extends Instrumentation {
             if("true".equals(js(condition)))return;
             SystemClock.sleep(180);
         }
-        throw new AssertionError("Timeout: "+condition);
+        String view=js("JSON.stringify([document.readyState,typeof window.receive,document.title,document.documentElement.dataset.look,document.getElementById('setup') && document.getElementById('setup').hidden])");
+        throw new AssertionError("Timeout: "+condition+" UI="+view);
     }
     public void onStart(){
         Bundle result=new Bundle();
@@ -38,7 +39,7 @@ public final class Check extends Instrumentation {
             Intent open=new Intent(Intent.ACTION_MAIN).setClassName(app,"id.jabar.asisten.MainActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             Activity a=startActivitySync(open);
             runOnMainSync(()->page=(WebView)((ViewGroup)a.findViewById(android.R.id.content)).getChildAt(0));
-            until("typeof window.receive==='function' && document.hasFocus()");
+            until("typeof window.receive==='function' && document.readyState==='complete'");
             SharedPreferences prefs=app.getSharedPreferences("options",0);
             if(second){
                 until("document.documentElement.dataset.look==='forest'");
