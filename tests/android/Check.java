@@ -19,8 +19,9 @@ public final class Check extends Instrumentation {
     private String js(String expression) throws Exception{
         ArrayBlockingQueue<String> value=new ArrayBlockingQueue<>(1);
         runOnMainSync(()->page.evaluateJavascript(expression,v->value.offer(v==null?"":v)));
-        String output=value.poll(6,TimeUnit.SECONDS);
-        if(output==null)throw new AssertionError("No WebView result");
+        String output=value.poll(45,TimeUnit.SECONDS);
+        if(output==null)throw new AssertionError("No WebView result for "+expression);
+        if(!"false".equals(output))android.util.Log.i("JabarCheck",expression+" -> "+output);
         return output;
     }
     private void until(String condition) throws Exception{

@@ -3,6 +3,7 @@ set -euo pipefail
 test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 30
 diagnose(){
     adb logcat -b crash -d | tail -100
+    adb logcat -d -s JabarCheck chromium | tail -50
     adb logcat -d -s AndroidRuntime chromium WebViewFactory ActivityTaskManager ActivityManager | tail -110
 }
 trap diagnose ERR
