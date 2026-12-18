@@ -24,11 +24,13 @@ public final class Companion extends Service implements RecognitionListener {
     };
     private static SharedPreferences config(Context c){return c.getSharedPreferences("listener",0);}
     private static void remember(Context c,boolean show,boolean hear){
-        config(c).edit().putBoolean("floating",show).putBoolean("wake",hear).apply();
+        SharedPreferences.Editor edit=config(c).edit().putBoolean("floating",show).putBoolean("wake",hear);
+        if(!hear)edit.remove("voiceConsent");
+        edit.apply();
     }
     static void restore(Context c){
         SharedPreferences options=config(c);
-        boolean hear=options.getBoolean("wake",false)&&supported(c)&&c.checkSelfPermission("android.permission.RECORD_AUDIO")==0;
+        boolean hear=options.getBoolean("wake",false)&&permitted(c)&&c.checkSelfPermission("android.permission.RECORD_AUDIO")==0;
         boolean show=options.getBoolean("floating",false)&&Settings.canDrawOverlays(c);
         if(Build.VERSION.SDK_INT>=33&&c.checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)return;
         if(hear||show)try{change(c,show,hear);}catch(Exception ignored){}
@@ -74,7 +76,10 @@ public final class Companion extends Service implements RecognitionListener {
         if(!wake||this.muted||greeting!=null)return;
         try{
             if(recognizer==null){
-                recognizer=SpeechRecognizer.createOnDeviceSpeechRecognizer(this);
+                String mode=voiceMode(this);
+                if(!permitted(this)){onError(SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS);return;}
+                recognizer="local".equals(mode)&&Build.VERSION.SDK_INT>=31?
+                    SpeechRecognizer.createOnDeviceSpeechRecognizer(this):SpeechRecognizer.createSpeechRecognizer(this);
                 recognizer.setRecognitionListener(this);
             }
             Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
@@ -85,8 +90,16 @@ public final class Companion extends Service implements RecognitionListener {
             recognizer.startListening(i);
         }catch(Exception e){retry();}
     };
-    static boolean supported(Context c){
-        return Build.VERSION.SDK_INT>=31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(c);
+    static String voiceMode(Context c){
+        int sdk=Build.VERSION.SDK_INT;
+        boolean local=sdk>=31&&SpeechRecognizer.isOnDeviceRecognitionAvailable(c);
+        return Preferences.voice(sdk,local,!local&&sdk>=30&&SpeechRecognizer.isRecognitionAvailable(c));
+    }
+    static boolean permitted(Context c){
+        return Preferences.canListen(voiceMode(c),config(c).getString("voiceConsent",""));
+    }
+    static void consent(Context c,String mode){
+        config(c).edit().putString("voiceConsent",mode).apply();
     }
     static void change(Context c,boolean show,boolean hear){
         remember(c,show,hear);
@@ -140,7 +153,7 @@ public final class Companion extends Service implements RecognitionListener {
         if(i==null)i=new Intent().putExtra("float",config(this).getBoolean("floating",false))
             .putExtra("wake",config(this).getBoolean("wake",false));
         floating=i.getBooleanExtra("float",false)&&Settings.canDrawOverlays(this);
-        wake=i.getBooleanExtra("wake",false)&&supported(this)&&checkSelfPermission("android.permission.RECORD_AUDIO")==0;
+        wake=i.getBooleanExtra("wake",false)&&permitted(this)&&checkSelfPermission("android.permission.RECORD_AUDIO")==0;
         if(!floating&&!wake){stopSelf();return START_NOT_STICKY;}
         try{
             Notification n=note(wake?"Mikrofon aktif · Ucapkan “Hai Jabar”":"Tombol mengambang aktif");
@@ -161,13 +174,23 @@ public final class Companion extends Service implements RecognitionListener {
         MainActivity.refresh();
         return wake?START_STICKY:START_NOT_STICKY;
     }
+    static void recolor(){
+        Companion c=current;
+        if(c==null||c.bubble==null)return;
+        int[] palette=Appearance.colors(c);
+        ((GradientDrawable)c.bubble.getBackground()).setColor(palette[2]);
+        if(c.controls!=null)((GradientDrawable)c.controls.getBackground()).setColors(new int[]{palette[2],palette[3]});
+    }
+    @Override public void onConfigurationChanged(android.content.res.Configuration configuration){
+        super.onConfigurationChanged(configuration);recolor();
+    }
     private void showButton(){
         int size=(int)(54*getResources().getDisplayMetrics().density);
         TextView button=new TextView(this);button.setText("J");button.setTextColor(Color.WHITE);
         button.setTextSize(26);button.setTypeface(Typeface.SERIF,Typeface.BOLD);button.setGravity(Gravity.CENTER);
         button.setContentDescription("Panel media Jabar");
         GradientDrawable circle=new GradientDrawable();circle.setShape(GradientDrawable.OVAL);
-        circle.setColor(0xdc234269);circle.setStroke(dp(1),0xc0ffffff);button.setBackground(circle);
+        circle.setColor(Appearance.colors(this)[2]);circle.setStroke(dp(1),0xc0ffffff);button.setBackground(circle);
         WindowManager.LayoutParams p=new WindowManager.LayoutParams(size,size,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,PixelFormat.TRANSLUCENT);
         p.gravity=Gravity.TOP|Gravity.LEFT;p.y=4*size;p.x=12;
@@ -197,7 +220,8 @@ public final class Companion extends Service implements RecognitionListener {
     }
     private void showControls(WindowManager.LayoutParams source){
         LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER);
-        GradientDrawable glass=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xf0385579,0xea102a47});
+        int[] colors=Appearance.colors(this);
+        GradientDrawable glass=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{colors[2],colors[3]});
         glass.setCornerRadius(dp(28));glass.setStroke(dp(1),0x99f1f9ff);bar.setBackground(glass);
         String[] icons={"−","⏮","⏯","⏭","+","J","×"};
         String[] labels={"Turunkan volume","Sebelumnya","Putar atau jeda","Berikutnya","Naikkan volume","Buka Jabar","Tutup"};
@@ -276,7 +300,7 @@ public final class Companion extends Service implements RecognitionListener {
         if(muted||!wake||greeting!=null)return;
         if(code==6||code==7){recovered();later(450);return;}
         if(code==9||code==12||code==13){
-            Toast.makeText(this,"Periksa izin mikrofon dan paket suara lokal bahasa Indonesia.",Toast.LENGTH_LONG).show();
+            Toast.makeText(this,"Periksa izin mikrofon dan pengenal suara bahasa Indonesia.",Toast.LENGTH_LONG).show();
             wake=false;endListening();change(this,floating,false);MainActivity.refresh();
             return;
         }

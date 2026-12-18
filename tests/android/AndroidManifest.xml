@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="id.jabar.asisten.check">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+    <application android:label="Jabar Check"/>
+    <instrumentation android:name=".Check" android:targetPackage="id.jabar.asisten" />
+</manifest>

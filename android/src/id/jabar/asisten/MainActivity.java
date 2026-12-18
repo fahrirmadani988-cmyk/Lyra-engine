@@ -4,7 +4,7 @@ import android.app.*;
 import android.app.admin.DevicePolicyManager;
 import android.content.*;
 import android.content.pm.*;
-import android.graphics.Color;
+import android.content.res.Configuration;
 
 import android.media.*;
 import android.net.Uri;
@@ -74,7 +74,7 @@ public class MainActivity extends Activity {
             }
         });
         page=new WebView(this);
-        page.setBackgroundColor(Color.rgb(20,41,67));
+        page.setBackgroundColor(Appearance.apply(this));
         if(Build.VERSION.SDK_INT>=35)page.setOnApplyWindowInsetsListener((v,in)->{
             android.graphics.Insets x=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
             v.setPadding(x.left,x.top,x.right,x.bottom);return WindowInsets.CONSUMED;
@@ -105,10 +105,21 @@ public class MainActivity extends Activity {
         JSONArray a=new JSONArray();a.put(type);for(String item:data)a.put(item);
         page.evaluateJavascript("window.receive.apply(null,"+a.toString()+")",null);
     }
+    private void applyAppearance(){
+        page.setBackgroundColor(Appearance.apply(this));
+        Companion.recolor();
+        event("theme",Appearance.choice(this),Appearance.active(this));
+    }
+    @Override public void onConfigurationChanged(Configuration next){
+        super.onConfigurationChanged(next);
+        applyAppearance();
+    }
     private void state(){
+        String voiceMode=Companion.voiceMode(this);
+        event("theme",Appearance.choice(this),Appearance.active(this));
         event("state",""+api.has("chat"),""+api.has("voice"),""+prefs.getBoolean("speak",true),
-            ""+Companion.floating,""+Companion.wake,""+policy.isAdminActive(admin),""+Companion.supported(this),""+speaking,
-            ""+Assistant.selected(this),""+prefs.getBoolean("introSeen",false),""+Companion.retrying,""+prefs.getBoolean("quiet",true));
+            ""+Companion.floating,""+Companion.wake,""+policy.isAdminActive(admin),""+!"none".equals(voiceMode),""+speaking,
+            ""+Assistant.selected(this),""+prefs.getBoolean("introSeen",false),""+Companion.retrying,""+prefs.getBoolean("quiet",true),voiceMode);
     }
     private void mediaList(){
         event("sessions",DeviceActions.list(this),""+DeviceActions.granted(this),DeviceActions.preferred());
@@ -147,6 +158,12 @@ public class MainActivity extends Activity {
     }
     private void handle(String action,String s){
         switch(action){
+            case "theme":
+                if(s.equals(Preferences.theme(s))){
+                    prefs.edit().putString("theme",s).apply();
+                    applyAppearance();
+                }
+                break;
             case "ask":ask(s.trim());break;
             case "quiet":
                 prefs.edit().putBoolean("quiet",!prefs.getBoolean("quiet",true)).apply();state();break;
@@ -184,8 +201,7 @@ public class MainActivity extends Activity {
                 break;
             case "wake":
                 if(Companion.wake)Companion.change(this,Companion.floating,false);
-                else if(!Companion.supported(this))toast("Perlu Android 12+ dan pengenal suara lokal.");
-                else confirm("Dengarkan “Hai Jabar”?","Jabar tetap mendengarkan di perangkat saat aplikasi ditutup dan layar terkunci. Pilihan ini disimpan sampai kamu mematikannya. Setelah HP dimulai ulang, ketuk pengingat untuk melanjutkan. Ini memakai baterai. Kontrol media, volume, senter, baterai dan jam diproses di HP. Saat di latar belakang, ketuk notifikasi untuk melanjutkan pertanyaan AI. Hentikan lewat notifikasi.","Aktifkan",()->enable("wake"));
+                else requestWake();
                 break;
             case "speak":
                 prefs.edit().putBoolean("speak",!prefs.getBoolean("speak",true)).apply();
@@ -206,17 +222,22 @@ public class MainActivity extends Activity {
     }
     private void pick(){startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|(auto?Intent.FLAG_GRANT_WRITE_URI_PERMISSION:0)),26);}
+    private AlertDialog.Builder dialogBuilder(){
+        boolean light="dawn".equals(Appearance.active(this));
+        return new AlertDialog.Builder(this,light?android.R.style.Theme_Material_Light_Dialog_Alert:android.R.style.Theme_Material_Dialog_Alert);
+    }
     private void confirm(String title,String body,String yes,Runnable task){
-        new AlertDialog.Builder(this).setTitle(title).setMessage(body).setNegativeButton("Batal",null)
+        dialogBuilder().setTitle(title).setMessage(body).setNegativeButton("Batal",null)
             .setPositiveButton(yes,(d,w)->{try{task.run();}catch(Exception e){toast("Tidak dapat melanjutkan.");}}).show();
     }
     private void keyDialog(String name){
-        EditText field=new EditText(this);
+        AlertDialog.Builder host=dialogBuilder();
+        EditText field=new EditText(host.getContext());
         boolean profile="profile".equals(name);
         field.setHint(profile?"Tempel kode aktivasi":"Kunci OpenRouter baru");
         field.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
         field.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
-        AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle(profile?"Aktifkan profil pribadi":name.equals("chat")?"Kunci obrolan":"Kunci Fish Audio")
+        AlertDialog.Builder dialog=host.setTitle(profile?"Aktifkan profil pribadi":name.equals("chat")?"Kunci obrolan":"Kunci Fish Audio")
             .setMessage(profile?"Kode membuka dua kunci terenkripsi dan menggantikan kunci lama. Chat dan teks yang dibacakan dikirim ke OpenRouter. Kode tetap di HP.":"Disimpan terenkripsi di HP. "+(name.equals("chat")?"Pertanyaan dan konteks obrolan dikirim ke OpenRouter.":"Teks yang dibacakan akan dikirim ke OpenRouter untuk membuat suara."))
             .setView(field).setNegativeButton("Batal",null).setPositiveButton("Simpan",(d,w)->{
                 String value=field.getText().toString().trim();
@@ -237,6 +258,19 @@ public class MainActivity extends Activity {
     private void save(String name,String value){
         try{api.save(name,value);state();toast(value.isEmpty()?"Kunci dihapus.":"Kunci tersimpan.");}
         catch(Exception e){toast("Penyimpanan aman tidak tersedia.");}
+    }
+    private void requestWake(){
+        String mode=Companion.voiceMode(this);
+        if("none".equals(mode)){
+            toast(Build.VERSION.SDK_INT<30?"Hai Jabar memerlukan Android 11 ke atas.":"Aktifkan pengenal suara Android dan paket bahasa Indonesia.");
+            return;
+        }
+        String privacy="local".equals(mode)?"Pengenalan suara berlangsung di HP.":
+            "Pengenal suara Android akan menerima audio selama mode ini aktif. Jabar meminta mode luring, tetapi penyedia dapat mengirim audio ke servernya.";
+        confirm("Dengarkan “Hai Jabar”?",privacy+" Mikrofon tetap aktif di latar belakang dan saat layar terkunci. Ini memakai baterai. Matikan lewat notifikasi. Setelah mulai ulang, ketuk pengingat untuk melanjutkan.","Aktifkan",()->{
+            Companion.consent(this,mode);
+            enable("wake");
+        });
     }
     private void enable(String action){
         permissionAction=action;

@@ -16,10 +16,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - name: Test command parsing
+      - name: Test commands, voice modes and themes
         run: |
           mkdir -p build/tests
-          javac --release 8 -d build/tests android/src/id/jabar/asisten/Commands.java tests/CommandsTest.java
+          javac --release 8 -d build/tests android/src/id/jabar/asisten/{Commands,Preferences}.java tests/{Commands,Preferences}Test.java
+          java -cp build/tests id.jabar.asisten.PreferencesTest
           java -cp build/tests id.jabar.asisten.CommandsTest
       - name: Assemble and verify
         run: |
@@ -36,6 +37,12 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging build/JabarAsisten.apk > build/manifest.txt
           grep -F "application-label:'Jabar Asisten'" build/manifest.txt
           grep -F "package: name='id.jabar.asisten'" build/manifest.txt
+      - name: Test install and theme persistence on Android 11
+        if: github.ref == 'refs/heads/main'
+        timeout-minutes: 10
+        run: |
+          bash tests/android/build.sh
+          bash tests/android/emulator.sh
       - uses: actions/upload-artifact@v4
         with:
           name: JabarAsisten-Android
@@ -60,5 +67,5 @@ jobs:
           sha256sum JabarAsisten.apk > SHA256SUMS.txt
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Jabar Asisten $GITHUB_REF_NAME" \
-            --notes "APK uji untuk Android 8+. Liquid Glass, kontrol media di latar belakang dan panel mini. Tanpa server MCP. Akses notifikasi opsional untuk memilih pemutar tertentu. Hai Jabar memerlukan Android 12+ dan pengenal suara lokal. Gunakan profil pribadi atau masukkan kunci sendiri. Jika versi sebelumnya terpasang, nonaktifkan hak admin Jabar dan copot versi lama sebelum memasang karena tanda tangan debug berbeda." \
+            --notes "APK uji untuk Android 8+. Hai Jabar mulai Android 11 dengan pengenal suara yang kompatibel. Layanan sistem bisa memproses audio lewat internet. Pilih Liquid Glass, Fajar, Rimba, AMOLED atau Ikuti sistem dari Pengaturan → Tema aplikasi. Gunakan profil pribadi atau masukkan kunci sendiri. Jika versi sebelumnya terpasang, nonaktifkan hak admin Jabar dan copot versi lama sebelum memasang karena tanda tangan debug berbeda." \
             JabarAsisten.apk SHA256SUMS.txt
