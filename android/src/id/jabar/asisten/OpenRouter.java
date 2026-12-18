@@ -30,10 +30,18 @@ final class OpenRouter {
     void save(String name,String value) throws Exception {
         SharedPreferences.Editor e=prefs.edit();
         if(value.isEmpty()){e.remove(name).apply();return;}
+        e.putString(name,seal(name,value)).apply();
+    }
+    void activate(String[] pair) throws Exception {
+        String chat=seal("chat",pair[0]);
+        String voice=seal("voice",pair[1]);
+        prefs.edit().putString("chat",chat).putString("voice",voice).apply();
+    }
+    private String seal(String name,String value)throws Exception{
         Cipher c=Cipher.getInstance("AES/GCM/NoPadding");
         c.init(Cipher.ENCRYPT_MODE,secret());
         c.updateAAD(name.getBytes("UTF-8"));
-        e.putString(name,Base64.encodeToString(c.getIV(),2)+"."+Base64.encodeToString(c.doFinal(value.getBytes("UTF-8")),2)).apply();
+        return Base64.encodeToString(c.getIV(),2)+"."+Base64.encodeToString(c.doFinal(value.getBytes("UTF-8")),2);
     }
     private String key(String name) throws Exception {
         String[] both=prefs.getString(name,"").split("[.]");

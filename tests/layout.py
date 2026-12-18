@@ -31,4 +31,22 @@ with sync_playwright() as pw:
         p.evaluate('receive("clear")')
         assert p.locator('#home').is_visible()
         assert not errors,errors
+        p.evaluate("""receive('state','false','false','true','false','false','false','true','false','false','false','false')""")
+        assert p.locator('#setup').is_visible()
+        p.screenshot(path=f'build/setup-{w}.png')
+        for action in ('role','preview','activate','wake'):
+            p.locator('#setup [data-action="'+action+'"]').click()
+            assert p.evaluate('calls.pop()[0]')==action
+        p.evaluate("""receive('roleHelp')""")
+        assert p.locator('#roleHelp').is_visible()
+        p.evaluate("""receive('state','true','true','true','false','true','false','true','false','true','false','false')""")
+        assert not p.locator('#roleHelp').is_visible()
+        p.locator('#setup .primary').click()
+        assert p.evaluate('calls.pop()[0]')=='introSeen'
+        assert 'Aktif' in p.locator('#listenStatus').inner_text()
+        p.screenshot(path=f'build/active-{w}.png')
+        p.evaluate("receive('assist')")
+        p.locator('#startTalk').click()
+        assert p.evaluate('calls.pop()[0]')=='mic'
+        assert not errors,errors
         p.close()

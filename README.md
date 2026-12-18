@@ -2,17 +2,25 @@
 
 Asisten berbahasa Indonesia untuk Android 8 dan yang lebih baru. [Unduh APK uji dari GitHub Releases](https://github.com/fahrirmadani988-cmyk/Lyra-engine/releases/latest/download/JabarAsisten.apk).
 
-<img src="docs/beranda.png" width="305" alt="Beranda Jabar Asisten"> <img src="docs/pengaturan.png" width="305" alt="Pengaturan Jabar Asisten">
+<img src="docs/beranda.png" width="305" alt="Beranda Jabar Asisten"> <img src="docs/asisten.png" width="305" alt="Penyiapan Jabar Asisten">
 
 ## Mulai
 
-1. Tekan **+** untuk contoh perintah. Coba ketik “cek baterai” atau “buka kamera”. Mikrofon sekali pakai menggunakan layanan pengenalan suara Android yang mungkin memproses audio melalui jaringan.
-2. Untuk obrolan AI, buat [kunci OpenRouter](https://openrouter.ai/settings/keys) pribadi lalu buka **Pengaturan → Kunci obrolan**. Masukkan kunci kedua di **Kunci Fish Audio S3 Pro** bila ingin suara Fish Audio. Gunakan batas belanja akun. Jangan membagikan kunci. Jika kunci pernah masuk chat atau repo, cabut dan ganti.
-3. Untuk memakai “Hai Jabar”, pasang pengenal bahasa Indonesia lokal di Android 12+ dan aktifkan fitur di Pengaturan. Coba “Hai Jabar, jam berapa sekarang?” Layanan aktif menampilkan notifikasi dengan tombol Hentikan. Pengenalan berulang bisa menguras baterai, terputus, atau tidak tersedia pada perangkat tertentu. Fitur ini tidak menggantikan asisten sistem. Saat terkunci, hanya sapaan dan jam yang tersedia. Dari latar belakang ketuk notifikasi untuk melanjutkan jika aplikasi tidak terbuka otomatis.
+1. Di layar awal, ketuk **Asisten bawaan** dan pilih Jabar di dialog sistem. Android dapat membuka setelan aplikasi default pada beberapa HP. Gestur asisten yang didukung HP membuka pilihan suara atau teks. Pilihan ini tidak mengaktifkan mikrofon secara otomatis.
+2. Ketuk **Hai Jabar**, izinkan mikrofon dan notifikasi. Diperlukan pengenal suara lokal bahasa Indonesia di Android 12+. Coba “Hai Jabar”, tunggu sapaan, lalu ucapkan perintah. Ketuk **Dengar sapaan Jabar** untuk memutar contoh. Dari beranda, ketuk baris Hai Jabar untuk kembali ke penyiapan.
+3. Untuk memakai AI, buka **Profil pribadi** bila memiliki kode privat. Kode membuka dua kunci OpenRouter terenkripsi dan menggantikan kunci yang tersimpan. Jika tidak memiliki kode, gunakan [kunci OpenRouter sendiri](https://openrouter.ai/settings/keys) di **Pengaturan → Kunci obrolan** dan **Kunci Fish Audio S3 Pro**. Jangan berbagi kode atau kunci. Batasi penggunaan akun dan cabut kunci jika terungkap.
 4. Tombol mengambang memerlukan izin tampil di atas aplikasi lain. Tombol J dapat digeser. **Kunci layar** meminta hak admin perangkat hanya untuk mengunci layar. Matikan hak ini sebelum menghapus aplikasi. Android bisa meminta PIN setelah dikunci.
 5. Pilih **Pindai folder** dan tentukan folder lewat pemilih Android. Coba mode baca dahulu. Hapus otomatis perlu persetujuan tersendiri untuk setiap pemindaian. Penghapusan bersifat permanen, termasuk berkas uji yang cocok. Cadangkan berkas penting terlebih dahulu.
 
+## Akses suara
+
+- Tekan **+** untuk contoh perintah. Mikrofon sekali pakai memakai layanan pengenalan suara Android yang mungkin mengirim audio ke penyedia melalui jaringan. Untuk “Hai Jabar”, pengenalan frasa dilakukan di HP. Sapaan direkam dengan Fish Audio S3 Pro dan diputar dari APK tanpa perlu internet.
+- Mode siaga menggunakan layanan latar depan dengan notifikasi yang bisa dihentikan. Jabar mencoba lagi jika pengenal lokal terputus sementara. Saat HP terkunci, hanya sapaan dan jam yang tersedia. Saat Jabar di latar belakang, ketuk notifikasi perintah jika aplikasi tidak terbuka otomatis.
+- Pengenalan suara berjalan dalam sesi berulang dan dapat menguras baterai. Android dapat menunda atau menghentikannya. Jika HP dimulai ulang, ketuk pengingat atau buka Jabar untuk melanjutkan. Pilihan disimpan sampai fitur dimatikan dari aplikasi atau melalui **Hentikan** di notifikasi.
+
 ## Batasan dan privasi
+
+- Profil menggunakan AES-GCM dengan kunci acak yang terpisah dari APK. Siapa pun yang mendapat kode dan paket bisa membuka kedua kunci. Perlakukan kode seperti kata sandi. Menghapus kunci di HP tidak membatalkan kunci di akun OpenRouter. Kode tidak dikirim ke layanan eksternal.
 
 - Perintah lokal mencakup jam, baterai, volume, senter, timer, peta, membuka aplikasi, kunci layar, dan membuka pemindai. Respons model tidak dapat menjalankan perintah. Beberapa tindakan memerlukan konfirmasi sistem.
 - Di luar perintah lokal, pertanyaan dan sampai enam pasang pesan AI sebelumnya dikirim langsung ke OpenRouter bila ada kunci. Aplikasi mencoba `meta/muse-ember:free`, kemudian `openrouter/free` bila model tidak tersedia. Tarif masukan dan keluaran dibatasi nol. Ketersediaan dan kuota bergantung pada penyedia.

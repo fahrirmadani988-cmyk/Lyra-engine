@@ -37,6 +37,7 @@ public class MainActivity extends Activity {
     private DevicePolicyManager policy;
     private ComponentName admin;
     private String permissionAction="";
+    private boolean restoreChecked,assistInvocation;
     private void toast(String message){Toast.makeText(this,message,Toast.LENGTH_LONG).show();}
     private boolean locked(){return getSystemService(KeyguardManager.class).isDeviceLocked();}
     static void refresh(){if(visible!=null)visible.state();}
@@ -53,6 +54,7 @@ public class MainActivity extends Activity {
     }
     protected void onCreate(Bundle b){
         super.onCreate(b);
+        assistInvocation=Intent.ACTION_ASSIST.equals(getIntent().getAction());
         api=new OpenRouter(this);
         prefs=getSharedPreferences("options",0);
         policy=getSystemService(DevicePolicyManager.class);
@@ -77,7 +79,7 @@ public class MainActivity extends Activity {
         w.setAllowContentAccess(false);w.setBlockNetworkLoads(true);
         page.setWebViewClient(new WebViewClient(){
             public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}
-            public void onPageFinished(WebView v,String url){loaded=true;state();resumeCommand();}
+            public void onPageFinished(WebView v,String url){loaded=true;state();resumeCommand();showAssist();}
         });
         page.addJavascriptInterface(new Bridge(),"Device");setContentView(page);
         try{
@@ -101,9 +103,29 @@ public class MainActivity extends Activity {
     }
     private void state(){
         event("state",""+api.has("chat"),""+api.has("voice"),""+prefs.getBoolean("speak",true),
-            ""+Companion.floating,""+Companion.wake,""+policy.isAdminActive(admin),""+Companion.supported(this),""+speaking);
+            ""+Companion.floating,""+Companion.wake,""+policy.isAdminActive(admin),""+Companion.supported(this),""+speaking,
+            ""+Assistant.selected(this),""+prefs.getBoolean("introSeen",false),""+Companion.retrying);
     }
-    protected void onResume(){super.onResume();visible=this;state();resumeCommand();}
+    protected void onNewIntent(Intent intent){
+        super.onNewIntent(intent);
+        assistInvocation=Intent.ACTION_ASSIST.equals(intent.getAction());
+        showAssist();
+    }
+    private void showAssist(){
+        if(!assistInvocation||!loaded||visible!=this||locked())return;
+        assistInvocation=false;
+        event("assist");
+    }
+    protected void onResume(){
+        super.onResume();visible=this;state();resumeCommand();showAssist();
+        getSystemService(NotificationManager.class).cancel(RestartNotice.ID);
+        if(!restoreChecked&&!locked()){
+            restoreChecked=true;
+            page.post(()->{
+                if(visible==this&&Companion.current==null&&!locked())Companion.restore(this);
+            });
+        }
+    }
     protected void onPause(){visible=null;super.onPause();}
     protected void onStop(){if(speaking)stopAudio();super.onStop();}
     protected void onDestroy(){
@@ -118,6 +140,11 @@ public class MainActivity extends Activity {
     private void handle(String action,String s){
         switch(action){
             case "ask":ask(s.trim());break;
+            case "role":Assistant.request(this);break;
+            case "rolesettings":Assistant.openSettings(this);break;
+            case "introSeen":prefs.edit().putBoolean("introSeen",true).apply();break;
+            case "activate":keyDialog("profile");break;
+            case "preview":greeting();break;
             case "mic":if(!busy)enable("mic");break;
             case "chat":case "voice":keyDialog(action);break;
             case "admin":
@@ -134,7 +161,7 @@ public class MainActivity extends Activity {
             case "wake":
                 if(Companion.wake)Companion.change(this,Companion.floating,false);
                 else if(!Companion.supported(this))toast("Perlu Android 12+ dan pengenal suara lokal.");
-                else confirm("Dengarkan “Hai Jabar”?","Mikrofon akan mendengarkan di perangkat, termasuk saat terkunci. Ini memakai baterai. Saat terbuka, pertanyaan AI dikirim ke OpenRouter. Hentikan lewat notifikasi.","Aktifkan",()->enable("wake"));
+                else confirm("Dengarkan “Hai Jabar”?","Jabar tetap mendengarkan di perangkat saat aplikasi ditutup dan layar terkunci. Pilihan ini disimpan sampai kamu mematikannya. Setelah HP dimulai ulang, ketuk pengingat untuk melanjutkan. Ini memakai baterai. Saat terbuka, pertanyaan AI dikirim ke OpenRouter. Hentikan lewat notifikasi.","Aktifkan",()->enable("wake"));
                 break;
             case "speak":
                 prefs.edit().putBoolean("speak",!prefs.getBoolean("speak",true)).apply();
@@ -161,13 +188,22 @@ public class MainActivity extends Activity {
     }
     private void keyDialog(String name){
         EditText field=new EditText(this);
-        field.setHint("Kunci OpenRouter baru");
+        boolean profile="profile".equals(name);
+        field.setHint(profile?"Tempel kode aktivasi":"Kunci OpenRouter baru");
         field.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
         field.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
-        AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle(name.equals("chat")?"Kunci obrolan":"Kunci Fish Audio")
-            .setMessage("Disimpan terenkripsi di HP. "+(name.equals("chat")?"Pertanyaan dan konteks obrolan dikirim ke OpenRouter.":"Teks yang dibacakan akan dikirim ke OpenRouter untuk membuat suara."))
+        AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle(profile?"Aktifkan profil pribadi":name.equals("chat")?"Kunci obrolan":"Kunci Fish Audio")
+            .setMessage(profile?"Kode membuka dua kunci terenkripsi dan menggantikan kunci lama. Chat dan teks yang dibacakan dikirim ke OpenRouter. Kode tetap di HP.":"Disimpan terenkripsi di HP. "+(name.equals("chat")?"Pertanyaan dan konteks obrolan dikirim ke OpenRouter.":"Teks yang dibacakan akan dikirim ke OpenRouter untuk membuat suara."))
             .setView(field).setNegativeButton("Batal",null).setPositiveButton("Simpan",(d,w)->{
                 String value=field.getText().toString().trim();
+                field.setText("");
+                if(profile){
+                    try{
+                        api.activate(Profile.open(value,OpenRouter.read(getAssets().open("profile.bin"),4096)));
+                        state();toast("Obrolan dan Fish Audio aktif.");
+                    }catch(Exception e){toast("Profil belum terbuka. Periksa kode aktivasi.");}
+                    return;
+                }
                 if(!value.startsWith("sk-or-")||value.length()<20||value.matches(".*\\s.*")){toast("Format kunci tidak sesuai.");return;}
                 save(name,value);
             });
@@ -202,6 +238,10 @@ public class MainActivity extends Activity {
     }
     protected void onActivityResult(int code,int result,Intent data){
         super.onActivityResult(code,result,data);
+        if(code==33){
+            if(result!=RESULT_OK&&!Assistant.selected(this))event("roleHelp");
+            state();
+        }
         if(code==21&&Settings.canDrawOverlays(this))page.post(()->{try{enable("float");}catch(Exception e){toast("Coba aktifkan kembali.");}});
         if(code==22){
             recording=false;Companion.pause(false);
@@ -231,7 +271,8 @@ public class MainActivity extends Activity {
         event("user",text);
         try{
             switch(cmd[0]){
-                case "hi":reply("Ya, aku di sini. Mau dibantu apa?");return;
+                case "hi":event("reply","Ya, aku dengar. Ada yang bisa kubantu?","Fish Audio S3 Pro");
+                    if(prefs.getBoolean("speak",true))greeting();return;
                 case "clock":reply("Sekarang pukul "+android.text.format.DateFormat.getTimeFormat(this).format(new Date())+".");return;
                 case "battery":
                     int power=getSystemService(BatteryManager.class).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
@@ -299,6 +340,13 @@ public class MainActivity extends Activity {
                 runOnUiThread(()->{if(id==session){busy=false;event("reply",msg,"OpenRouter",status==401?"chat":"");}});
             }
         });
+    }
+    private void greeting(){
+        stopAudio();speaking=true;state();Companion.pause(true);
+        final int id=audioID;
+        try{
+            player=Greeting.play(this,()->audioDone(""+id));
+        }catch(Exception e){localVoice(Greeting.TEXT,id);}
     }
     private void audioDone(String id){if(id.equals(""+audioID))stopAudio();}
     private void stopAudio(){

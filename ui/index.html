@@ -53,6 +53,79 @@ small,.note,.speaker{color:var(--muted);font-weight:400;font-size:13px;line-heig
 @media(max-height:690px){#view{height:21vh}.intro{padding-top:10px}.choices{margin-top:14px}.suggest{min-height:47px;padding:9px 0}header{padding-top:6px}footer{padding:6px 14px 10px}}
 @media(max-height:480px){#view{display:none}#home{display:flex;align-items:center;justify-content:space-evenly}.choices{margin:0 12px}.intro{margin:0 8px}.suggest{font-size:14px}.intro{padding:0}h1{font-size:30px}}
 @media(max-width:350px){.brand{font-size:15px}.choices{margin-inline:18px}.suggest{font-size:14px}header{padding-left:15px}.composer{gap:0}textarea{font-size:14px}}
+:root{--ink:#152f2c;--rust:#b03d1a;--line:#dadfd6;--muted:#596761;--green:#14483e}
+header{padding:12px 15px 12px 21px}
+.brand{font-size:19px;letter-spacing:-.8px;font-weight:630}
+.mark{background:#ba421b}
+header .circle{color:#26423b}
+#home{margin:0;flex:1;display:flex;flex-direction:column;padding:0 18px;gap:clamp(14px,2.3vh,23px)}
+.scenery{position:relative;overflow:hidden;border-radius:26px;background:#f6ddb3;min-height:224px;flex:1;max-height:510px}
+#view{position:absolute;inset:0;height:100%;width:100%}
+.intro{position:absolute;bottom:0;width:100%;text-align:left;padding:24px 23px 26px;color:#fffcf1}
+.intro h1{font-size:clamp(31px,9vw,46px);line-height:1.21;letter-spacing:-1.4px}
+.intro p{font-weight:400;color:#ebf0df;margin-top:6px;line-height:1.35}
+#date{position:absolute;top:20px;left:22px;font-size:12px;letter-spacing:.3px;color:#523b26;font-weight:550}
+#listening{width:100%;justify-content:flex-start;gap:15px;padding:3px 2px;text-align:left}
+#listening strong{font-size:17px;font-weight:600;letter-spacing:-.35px}
+#listening small{font-size:13px}
+#listening>span:nth-child(2){flex:1}
+#listening>svg{width:18px;color:#58716a}
+.wave{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;gap:3px;background:#e6e9df;color:var(--green);flex:none}
+.wave i{width:3px;border-radius:2px;background:currentColor;height:9px}
+.wave i:nth-child(2){height:19px;animation-delay:-.4s}
+.wave i:nth-child(3){height:28px;animation-delay:-.65s}
+.wave i:nth-child(4){height:15px;animation-delay:-.8s}
+.on .wave{background:var(--green);color:#f8f7e8}
+.on .wave i{animation-name:hear;animation-iteration-count:infinite;animation-duration:1.15s;animation-direction:alternate}
+@keyframes hear{0%,100%{transform:scaleY(.56)}40%{transform:scaleY(1.05)}}
+.shortcuts{border-top:1px solid var(--line);padding-top:14px;display:flex;align-items:center;justify-content:space-between}
+.shortcuts b{font-size:14px;font-weight:600}
+.shortcuts button{font-size:13px;color:var(--rust);font-weight:550;gap:3px}
+.shortcuts svg{width:15px;height:15px}
+.choices{display:flex;gap:9px;margin:0 0 6px}
+.choices button{display:flex;flex:1;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:10px;border-radius:18px;background:#e4ebe2;color:#244f44;font-size:14px;padding:14px 13px;min-height:88px;font-weight:550}
+.choices button:nth-child(2){background:#f4e6d6;color:#953d1b}
+.choices button:last-child{background:#e3e9ef;color:#344d64}
+.choices button svg{width:23px;height:23px}
+footer{padding:12px 16px 19px}
+.composer{padding:8px 9px;gap:6px;box-shadow:0 3px 10px #4731220a}
+.composer .primary{background:var(--green)}
+.sheet{padding:8px 22px 30px}
+.sheet .bar{margin-bottom:18px}
+.sheet .bar b{font-size:16px}
+.sheet h2{letter-spacing:-1.3px}
+#setup{display:flex;flex-direction:column}
+#setup .bar{margin-bottom:3px}
+#setup h2{font-size:clamp(32px,8.7vw,44px);margin:10px 0;max-width:13em}
+#setup p{font-size:14px;color:var(--muted)}
+#setup .group{margin:24px 0 10px}
+.group{background:#fffefa;border:1px solid #e4e1d7;border-radius:20px;padding:0 15px}
+.group .option{padding:16px 0}
+.group .option>span{font-size:15px}
+.group .option>span small{margin-top:3px;font-size:13px}
+#setup .big{margin-top:auto}
+#audioDemo{color:var(--rust);align-self:flex-start;gap:9px;min-height:43px;font-size:14px;font-weight:550;margin-bottom:20px}
+#audioDemo svg{width:20px}
+#setup .done{color:var(--green);font-weight:600}
+#setup .primary{background:var(--green)}
+#setup #roleHelp{padding:10px 0}
+#settings h3{font-size:11px;letter-spacing:1.3px}
+#settings .note{margin-top:12px}
+#thread article{font-size:16px;line-height:1.55}
+.speaker{font-weight:500;color:#416259}
+#invoke{display:flex;flex-direction:column}#shortcut{margin:auto 0;text-align:center}
+#shortcut .wave{margin:20px auto;width:76px;height:76px}
+@media(max-height:700px){#home{gap:11px}.choices button{min-height:75px;padding:11px}.intro{padding:15px 18px}.intro h1{font-size:30px}.intro p{font-size:14px}.shortcuts{padding-top:10px}.wave{width:44px;height:44px}.scenery{min-height:185px}header,footer{padding-top:6px;padding-bottom:8px}#date{top:12px;left:16px}.composer{padding:6px}}
+@media(max-width:350px){#home{padding:0 12px}.choices{gap:7px}.choices button{font-size:13px}#listening{gap:10px}#listening small{font-size:12px}.intro h1{font-size:28px}.sheet{padding-inline:16px}}
+@media(max-height:480px) and (min-width:520px){#home{display:grid;grid-template-columns:42% 1fr;grid-template-rows:auto auto auto;align-content:center;column-gap:22px}.scenery{grid-row:1/4;height:100%;width:100%;min-height:158px}#view{display:block}.intro{margin:0;padding:12px}.intro h1{font-size:24px}.intro p{font-size:12px}#date{font-size:10px}.choices{width:100%}.choices button{min-height:64px;gap:6px;font-size:12px}#listening{gap:10px}}
+@media(max-height:480px) and (max-width:519px){.scenery,#view{display:none}#home{align-items:stretch}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+#audioDemo{width:100%;background:#e8eee5;align-self:stretch;color:var(--green);border-radius:18px;justify-content:flex-start;gap:14px;padding:14px 17px;margin:5px 0 24px}
+#audioDemo svg{width:25px;height:25px}.demoText{flex:1}.demoText b{font-weight:550}
+.trace{display:flex;height:26px;gap:1.5px;margin-top:6px;align-items:center}
+.trace i{flex:1;background:#83a192;border-radius:2px}
+#audioDemo.playing i{background:var(--green)}
+@media(max-height:610px){.trace{display:none}#audioDemo{margin:0 0 14px}#setup .group{margin-top:14px}.group .option{padding:11px 0}}
 </style>
 <header>
 <div class="brand"><span class="mark" data-icon="sound"></span>Jabar Asisten</div>
@@ -61,12 +134,17 @@ small,.note,.speaker{color:var(--muted);font-weight:400;font-size:13px;line-heig
 </header>
 <main>
 <div id="home">
-<canvas id="view" aria-label="Ilustrasi matahari di atas pegunungan Jawa Barat"></canvas>
+<div class="scenery">
+<canvas id="view" aria-label="Ilustrasi matahari di atas hutan dan pegunungan Jawa Barat"></canvas>
+<span id="date"></span>
 <div class="intro"><h1 id="hello">Halo.</h1><p>Ada yang bisa kubantu?</p></div>
+</div>
+<button id="listening" data-page="setup"><span class="wave"><i></i><i></i><i></i><i></i><i></i></span><span><strong>Hai Jabar</strong><small id="listenStatus">Siapkan asisten suara</small></span><span data-icon="next"></span></button>
+<div class="shortcuts"><b>Akses cepat</b><button data-page="commands">Semua <span data-icon="next"></span></button></div>
 <div class="choices">
-<button class="suggest" data-ask="Cek baterai" data-icon="battery">Cek baterai HP</button>
-<button class="suggest" data-ask="Atur timer 5 menit" data-icon="timer">Atur timer 5 menit</button>
-<button class="suggest" data-page="security" data-icon="shield">Pindai folder</button>
+<button data-ask="Cek baterai" data-icon="battery">Baterai</button>
+<button data-ask="Atur timer 5 menit" data-icon="timer">5 menit</button>
+<button data-page="security" data-icon="shield">Pindai</button>
 </div></div>
 <div id="thread" hidden><div id="lines"></div><p id="loading" hidden>Jabar sedang menjawab…</p></div>
 </main>
@@ -78,20 +156,44 @@ small,.note,.speaker{color:var(--muted);font-weight:400;font-size:13px;line-heig
 <button class="circle primary" id="send" aria-label="Bicara"></button>
 </div>
 </footer>
+<section hidden class="sheet" id="setup">
+<h2>Kenalkan, aku Jabar.</h2>
+<p>Jadikan Jabar asisten utama di HP-mu. Kamu bisa mengubah pilihan ini kapan saja.</p>
+<div class="group">
+<button class="option" data-action="role" data-icon="float"><span>Asisten bawaan<small id="roleStatus">Pilih Jabar di dialog Android</small></span></button>
+<button class="option" id="roleHelp" data-action="rolesettings" hidden><span>Buka pengaturan asisten Android</span></button>
+<button class="option" data-action="wake" data-icon="mic"><span>Hai Jabar<small id="setupWake">Aktifkan panggilan suara saat layar terkunci</small></span></button>
+<button class="option" data-action="activate" data-icon="lock"><span>Profil pribadi<small id="profileStatus">Masukkan kode untuk chat dan suara AI</small></span></button>
+</div>
+<button id="audioDemo" data-action="preview" data-icon="audio"><span class="demoText"><b>Dengar sapaan Jabar</b><span class="trace"><i style="height:43%"></i><i style="height:65%"></i><i style="height:77%"></i><i style="height:71%"></i><i style="height:60%"></i><i style="height:32%"></i><i style="height:17%"></i><i style="height:17%"></i><i style="height:57%"></i><i style="height:56%"></i><i style="height:27%"></i><i style="height:84%"></i><i style="height:64%"></i><i style="height:77%"></i><i style="height:67%"></i><i style="height:69%"></i><i style="height:70%"></i><i style="height:68%"></i><i style="height:48%"></i><i style="height:28%"></i><i style="height:13%"></i><i style="height:7%"></i><i style="height:7%"></i><i style="height:7%"></i><i style="height:7%"></i><i style="height:7%"></i><i style="height:7%"></i><i style="height:7%"></i><i style="height:7%"></i><i style="height:7%"></i><i style="height:7%"></i><i style="height:50%"></i><i style="height:72%"></i><i style="height:75%"></i><i style="height:80%"></i><i style="height:71%"></i><i style="height:76%"></i><i style="height:72%"></i><i style="height:63%"></i><i style="height:69%"></i><i style="height:49%"></i><i style="height:81%"></i><i style="height:78%"></i><i style="height:33%"></i><i style="height:80%"></i><i style="height:94%"></i><i style="height:100%"></i><i style="height:75%"></i><i style="height:59%"></i><i style="height:50%"></i><i style="height:79%"></i><i style="height:61%"></i><i style="height:46%"></i><i style="height:9%"></i><i style="height:7%"></i><i style="height:7%"></i><i style="height:7%"></i><i style="height:7%"></i><i style="height:7%"></i><i style="height:7%"></i></span></span><small>0:03</small></button>
+<button class="big primary" data-back>Selesai</button>
+</section>
+<section hidden class="sheet" id="invoke">
+<div id="shortcut">
+<div class="wave"><i></i><i></i><i></i><i></i><i></i></div>
+<h2>Aku siap membantu.</h2>
+<p class="note">Ucapkan perintah atau tulis pertanyaanmu.</p>
+<button class="big primary" id="startTalk" data-icon="mic">Bicara dengan Jabar</button>
+<button class="big" id="startText">Ketik pesan</button>
+</div>
+</section>
 <section hidden class="sheet" id="settings">
 <h2>Pengaturan</h2>
-<h3>Obrolan & suara</h3>
+<div class="group">
+<button class="option" data-page="setup" data-icon="float"><span>Asisten & profil pribadi<small id="roleHint">Siapkan asisten bawaan dan kode aktivasi</small></span></button>
+</div>
+<h3>Obrolan & suara</h3><div class="group">
 <button class="option" data-action="chat" data-icon="chat"><span>Kunci obrolan<small id="chatKey"></small></span></button>
 <button class="option" data-action="voice" data-icon="sound"><span>Kunci Fish Audio S3 Pro<small id="voiceKey"></small></span></button>
 <button class="option" data-switch="speak" data-icon="audio"><span>Bacakan jawaban<small>Gunakan suara HP jika Fish Audio tidak tersedia.</small></span></button>
-<p class="note">Jabar mencoba Muse Ember gratis, lalu model gratis lain di OpenRouter. Kunci disimpan terenkripsi di HP. Percakapan hanya disimpan di memori selama sesi.</p>
-<h3>Kontrol perangkat</h3>
+</div><p class="note">Jabar mencoba Muse Ember gratis, lalu model gratis lain di OpenRouter. Kunci disimpan terenkripsi di HP. Percakapan hanya disimpan di memori selama sesi.</p>
+<h3>Kontrol perangkat</h3><div class="group">
 <button class="option" data-switch="wake" data-icon="mic"><span>Hai Jabar<small id="wakeHint">Dengarkan panggilan suara di perangkat.</small></span></button>
 <button class="option" data-switch="float" data-icon="float"><span>Tombol mengambang<small>Buka Jabar di atas aplikasi lain.</small></span></button>
 <button class="option" data-switch="admin" data-icon="lock"><span>Kunci layar<small>Izinkan Jabar mengunci HP lewat perintah. Matikan sebelum mencopot aplikasi.</small></span></button>
 <button class="option" data-page="security" data-icon="shield"><span>Pemindaian folder</span></button>
 <button class="option" data-page="commands" data-icon="plus"><span>Daftar perintah</span></button>
-<h3>Privasi</h3><p class="note">Mikrofon sekali pakai menggunakan layanan suara Android yang mungkin mengirim audio ke penyedia. Mode Hai Jabar memerlukan pengenal lokal. Saat layar terkunci, tanyakan jam atau buka kunci untuk melanjutkan. Jika tombol mengambang mati, ketuk notifikasi untuk menjalankan perintah dari latar belakang.</p>
+</div><h3>Privasi</h3><p class="note">Mikrofon sekali pakai menggunakan layanan suara Android yang mungkin mengirim audio ke penyedia. Mode Hai Jabar memerlukan pengenal lokal. Saat layar terkunci, tanyakan jam atau buka kunci untuk melanjutkan. Jika tombol mengambang mati, ketuk notifikasi untuk menjalankan perintah dari latar belakang.</p>
 </section>
 <section hidden class="sheet" id="security">
 <h2>Pindai folder</h2>
@@ -134,15 +236,18 @@ function artwork(){
 const canvas=$('#view'),w=canvas.clientWidth,h=canvas.clientHeight
 if(!w||!h)return
 const d=Math.min(3,devicePixelRatio||1);canvas.width=w*d;canvas.height=h*d
-const c=canvas.getContext('2d');c.scale(w*d/420,h*d/240)
+const c=canvas.getContext('2d');c.scale(w*d/420,h*d/240);c.save();c.scale(1,.90)
 let seed=433
 const rand=()=>((seed=seed*16807%2147483647)/2147483647)
 const pi=Math.PI
+const sky=c.createLinearGradient(0,0,0,143)
+sky.addColorStop(0,'#f4e4c9');sky.addColorStop(.63,'#fac695');sky.addColorStop(1,'#e98f5b')
+c.fillStyle=sky;c.fillRect(0,0,420,240)
 function sun(x,y,r,color){
- c.beginPath();c.ellipse(x,y,r,r*(240*w)/(420*h),0,0,pi*2);c.fillStyle=color;c.fill()
+ c.beginPath();c.ellipse(x,y,r,r*(240*w)/(420*h*.90),0,0,pi*2);c.fillStyle=color;c.fill()
 }
-sun(219,105,57,'#e45d29')
-c.strokeStyle='#d5c8ad';c.lineWidth=.65
+sun(274,82,47,'#fff4c9')
+c.strokeStyle='#ffeed5';c.lineWidth=.65
 for(let i=0;i<45;i++){const x=rand()*400,y=66+rand()*91;if(x>105&&x<279)continue;c.beginPath();c.moveTo(x,y);c.lineTo(x+rand()*45,y);c.stroke()}
 function mountain(points,color,lines,rough,trees){
  const arr=[];let k=0
@@ -165,23 +270,25 @@ function mountain(points,color,lines,rough,trees){
  c.lineTo(i-size*.19,y);c.lineTo(i,y-size);c.fill()
  }
 }
-mountain([[0,121],[54,100],[81,112],[105,92],[121,94],[167,58],[188,81],[196,80],[257,137],[332,80],[421,123]],'#d9c8a9','#f5e5c5',1,0)
-mountain([[0,99],[60,125],[99,119],[138,143],[206,112],[228,117],[268,86],[285,94],[301,90],[345,129],[420,107]],'#9da99a','#e3d7b6',.8,0)
+mountain([[0,121],[54,100],[81,112],[105,92],[121,94],[167,58],[188,81],[196,80],[257,137],[332,80],[421,123]],'#c79572','#edb58d',1,0)
+mountain([[0,99],[60,125],[99,119],[138,143],[206,112],[228,117],[268,86],[285,94],[301,90],[345,129],[420,107]],'#75877b','#dbc49c',.8,0)
 mountain([[0,91],[58,117],[86,131],[110,128],[174,156],[226,166],[333,129],[420,138]],'#67857c','#9baf95',.7,6)
 mountain([[0,157],[80,165],[142,186],[201,168],[282,149],[366,112],[420,98]],'#355b54','#789586',.65,11)
 mountain([[0,124],[65,151],[129,169],[189,193],[264,201],[344,173],[420,146]],'#183e3c','#43665e',.55,17)
 for(let i=0;i<12000;i++){c.fillStyle=rand()<.5?'#ffeac130':'#28201716';c.fillRect(rand()*420,rand()*230,.65,.75)}
 c.strokeStyle='#374036';c.lineWidth=1.25
-for(let [x,y,r] of [[267,47,7],[283,59,4],[293,37,5]]){
+for(let [x,y,r] of [[188,43,7],[208,38,4],[169,47,5]]){
  c.beginPath();c.moveTo(x-r,y-2);c.quadraticCurveTo(x-1,y-2,x,y+2);c.quadraticCurveTo(x+2,y-3,x+r,y-4);c.stroke()
 }
-let g=c.createLinearGradient(0,187,0,238)
-g.addColorStop(0,'#faf8f300');g.addColorStop(1,'#faf8f3');c.fillStyle=g;c.fillRect(0,182,420,60)
+c.restore()
+let g=c.createLinearGradient(0,114,0,228)
+g.addColorStop(0,'#092c2b00');g.addColorStop(.4,'#0b322e94');g.addColorStop(.78,'#0c302efc');g.addColorStop(1,'#0a2c2a');c.fillStyle=g;c.fillRect(0,110,420,132)
 }
 const input=$('#input'),send=$('#send'),lines=$('#lines'),main=$('main')
 let scanning=false,busy=false,removeFiles=false,stack=[]
 function bridge(action,text=''){if(window.Device)Device.send(action,text)}
 function scroll(){main.scrollTop=main.scrollHeight}
+let introShown=false
 function page(id){
  if(stack[stack.length-1]===id)return
  input.blur()
@@ -190,7 +297,7 @@ function page(id){
 }
 window.backPage=()=>{
  if(!stack.length)return false
- $('#'+stack.pop()).hidden=true
+ const last=stack.pop();$('#'+last).hidden=true;if(last==='setup')bridge('introSeen')
  if(stack.length)$('#'+stack[stack.length-1]).hidden=false
  return true
 }
@@ -217,8 +324,8 @@ function append(mine,text,source,action){
  }
  line.appendChild(document.createTextNode(text))
  if(action){
- const link=document.createElement('button');link.className='link';link.textContent=action==='chat'?'Hubungkan OpenRouter':'Atur izin layar'
- link.onclick=()=>bridge(action);line.appendChild(link)
+ const link=document.createElement('button');link.className='link';link.textContent=action==='chat'?'Atur profil pribadi':'Atur izin layar'
+ link.onclick=()=>action==='chat'?page('setup'):bridge(action);line.appendChild(link)
  }
  lines.appendChild(line);scroll()
 }
@@ -227,11 +334,30 @@ function check(button,v){
 }
 window.receive=(type,...args)=>{
  const [a,b,c]=args
+ if(type==='assist'){closePages();page('invoke')}
+ if(type==='roleHelp')$('#roleHelp').hidden=false
  if(type==='state'){
+ const active=args[4]==='true',role=args[8]==='true',supported=args[6]==='true',linked=a==='true'&&b==='true'
+ $('#roleStatus').textContent=role?'Jabar sudah menjadi asisten bawaan':'Pilih Jabar di dialog Android'
+ $('#roleStatus').classList.toggle('done',role)
+ if(role)$('#roleHelp').hidden=true
+ $('#roleHint').textContent=role?'Asisten bawaan aktif':'Pilih Jabar sebagai asisten bawaan'
+ $('#profileStatus').textContent=linked?'Obrolan dan Fish Audio tersambung':'Tempel kode untuk chat dan suara AI'
+ $('#profileStatus').classList.toggle('done',linked)
+ $('#listenStatus').textContent=active?(args[10]==='true'?'Menyambungkan mikrofon…':'Aktif · Siap mendengarkan'):(supported?'Aktifkan asisten suara':'Atur asisten dan suara')
+ $('#listening').classList.toggle('on',active)
+ $('#setupWake').textContent=active?'Aktif · Ketuk untuk berhenti':supported?'Dengarkan juga saat layar terkunci':'Perlu Android 12+ dan pengenal lokal'
+ $('#setupWake').classList.toggle('done',active)
+ if(!introShown&&args[9]==='false'){introShown=true;page('setup')}
  $('#chatKey').textContent=a==='true'?'Tersimpan di HP':'Hubungkan OpenRouter'
  $('#voiceKey').textContent=b==='true'?'Tersimpan di HP':'Opsional · saat ini suara HP'
  $('#wakeHint').textContent=args[6]==='true'?'Panggil Jabar, termasuk saat layar terkunci.':'Perlu Android 12+ dan pengenal lokal.'
  $('#stop').hidden=args[7]!=='true'
+ const playing=args[7]==='true'
+ $('#audioDemo').classList.toggle('playing',playing)
+ $('#audioDemo').dataset.action=playing?'stop':'preview'
+ $('#audioDemo b').textContent=playing?'Hentikan suara':'Dengar sapaan Jabar'
+ $('#audioDemo svg').outerHTML=icon(playing?'stop':'audio')
  ;['speak','float','wake','admin'].forEach((key,i)=>check($('[data-switch="'+key+'"]'),args[i+2]==='true'))
  }
  if(type==='user')append(true,a)
@@ -272,6 +398,9 @@ send.onclick=()=>{
  say(input.value.trim());input.value='';update()
 }
 input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(input.value.trim())send.click()}}
+$('#date').textContent=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'})
+$('#startTalk').onclick=()=>{closePages();bridge("mic")}
+$('#startText').onclick=()=>{closePages();input.focus()}
 const hour=new Date().getHours()
 $('#hello').textContent='Selamat '+(hour<4||hour>=18?'malam':hour<11?'pagi':hour<15?'siang':'sore')+'.'
 window.addEventListener('resize',()=>{artwork();if(!$("#thread").hidden)scroll()})

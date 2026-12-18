@@ -5,7 +5,7 @@ B=${BT:-${ANDROID_HOME:-}/build-tools/35.0.0}
 JAR=${AJAR:-${ANDROID_HOME:-}/platforms/android-35/android.jar}
 D=$(mktemp -d)
 mkdir -p "$D/classes" "$D/dex" "$D/assets" build
-cp ui/index.html android/hashes.txt "$D/assets/"
+cp ui/index.html android/hashes.txt android/greeting.mp3 android/profile.bin "$D/assets/"
 if [[ -n "${ECJ:-}" ]]; then
   java -jar "$ECJ" -proc:none -1.8 -classpath "$JAR" -d "$D/classes" android/src/id/jabar/asisten/*.java
 else
