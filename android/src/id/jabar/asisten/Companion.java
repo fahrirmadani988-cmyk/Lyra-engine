@@ -272,7 +272,7 @@ public final class Companion extends Service implements RecognitionListener {
         if(current!=null&&current.replying){current.abortReply();current.later(350);}
     }
     private void abortReply(){
-        turn++;replying=false;
+        turn++;replying=false;h.removeCallbacks(guardChat);
         if(voice!=null)voice.stop();
         h.removeCallbacks(timeout);
     }
@@ -281,8 +281,16 @@ public final class Companion extends Service implements RecognitionListener {
         h.removeCallbacks(listen);h.removeCallbacks(watchdog);h.removeCallbacks(timeout);
         replying=true;h.postDelayed(timeout,65000);return ++turn;
     }
+    private final Runnable guardChat=new Runnable(){
+        public void run(){
+            if(!replying)return;
+            if(!canChat())timeout.run();
+            else h.postDelayed(this,300);
+        }
+    };
     private void askBackground(String command){
         int id=beginReply();
+        h.postDelayed(guardChat,300);
         status("Jabar sedang menyiapkan jawaban…");
         new Thread(()->{
             if(turn!=id||!canChat()){h.post(()->{if(turn==id)timeout.run();});return;}
@@ -308,7 +316,7 @@ public final class Companion extends Service implements RecognitionListener {
                     h.post(()->{
                         if(turn!=id||!Integer.toString(id).equals(key))return;
                         if(failed)status("Periksa suara bahasa Indonesia di pengaturan Android.");
-                        h.removeCallbacks(timeout);replying=false;later(350);
+                        h.removeCallbacks(guardChat);h.removeCallbacks(timeout);replying=false;later(350);
                     });
                 }
             });

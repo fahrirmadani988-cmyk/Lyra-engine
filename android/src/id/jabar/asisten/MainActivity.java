@@ -148,7 +148,22 @@ public class MainActivity extends Activity {
         }
     }
     protected void onPause(){visible=null;super.onPause();}
-    protected void onStop(){if(speaking)stopAudio();super.onStop();}
+    private boolean allowBackgroundAudio(){
+        return Companion.wake&&!prefs.getBoolean("quiet",false)&&!locked();
+    }
+    private final android.os.Handler playback=new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable checkPlayback=new Runnable(){
+        public void run(){
+            if(!speaking||visible==MainActivity.this)return;
+            if(!allowBackgroundAudio())stopAudio();
+            else playback.postDelayed(this,300);
+        }
+    };
+    protected void onStop(){
+        playback.removeCallbacks(checkPlayback);
+        checkPlayback.run();
+        super.onStop();
+    }
     protected void onDestroy(){
         if(job!=null)job.cancelled=true;
         loaded=false;session++;stopAudio();workers.shutdownNow();
@@ -383,7 +398,8 @@ public class MainActivity extends Activity {
     private void reply(String s){answer(s,"Perangkat");}
     private void answer(String text,String model){
         event("reply",text,model);
-        if(prefs.getBoolean("speak",true)&&visible==this&&!locked())speak(text);
+        if(prefs.getBoolean("speak",true)&&!locked()&&(visible==this||
+            (allowBackgroundAudio()&&prefs.getBoolean("bgChat",false))))speak(text);
     }
     private void chat(String text){
         if(!api.has("chat")){event("reply","Hubungkan OpenRouter untuk mengobrol. Perintah HP tetap bisa dipakai tanpa kunci.","Obrolan AI","chat");return;}
@@ -408,7 +424,7 @@ public class MainActivity extends Activity {
     }
     private void audioDone(String id){if(id.equals(""+audioID))stopAudio();}
     private void stopAudio(){
-        audioID++;
+        playback.removeCallbacks(checkPlayback);audioID++;
         if(player!=null){player.release();player=null;}
         if(tts!=null)tts.stop();
         if(speaking){speaking=false;Companion.pause(false);state();}
@@ -421,6 +437,7 @@ public class MainActivity extends Activity {
         if(full.isEmpty()||locked())return;
         stopAudio();speaking=true;state();Companion.pause(true);
         final int id=audioID;
+        if(visible!=this)checkPlayback.run();
         String text=full.substring(0,Math.min(full.length(),Math.min(3900,TextToSpeech.getMaxSpeechInputLength())));
         if(!api.has("voice")){localVoice(text,id);return;}
         workers.execute(()->{
