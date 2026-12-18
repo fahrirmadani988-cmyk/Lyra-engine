@@ -33,7 +33,7 @@ final class Appearance {
             w.setStatusBarColor(palette[0]);w.setNavigationBarColor(palette[1]);
         }
         if(Build.VERSION.SDK_INT>=30){
-            WindowInsetsController ctl=w.getInsetsController();
+            WindowInsetsController ctl=w.getDecorView().getWindowInsetsController();
             int flags=WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
             if(ctl!=null)ctl.setSystemBarsAppearance(light?flags:0,flags);
         }else{

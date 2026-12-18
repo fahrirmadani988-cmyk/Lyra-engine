@@ -74,7 +74,6 @@ public class MainActivity extends Activity {
             }
         });
         page=new WebView(this);
-        page.setBackgroundColor(Appearance.apply(this));
         if(Build.VERSION.SDK_INT>=35)page.setOnApplyWindowInsetsListener((v,in)->{
             android.graphics.Insets x=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
             v.setPadding(x.left,x.top,x.right,x.bottom);return WindowInsets.CONSUMED;
@@ -85,7 +84,10 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}
             public void onPageFinished(WebView v,String url){loaded=true;state();resumeCommand();showAssist();}
         });
-        page.addJavascriptInterface(new Bridge(),"Device");setContentView(page);
+        page.addJavascriptInterface(new Bridge(),"Device");
+        setContentView(page);
+        // Android 11 creates the window decor when content is installed.
+        page.setBackgroundColor(Appearance.apply(this));
         try{
             String html=new String(OpenRouter.read(getAssets().open("index.html"),500000),"UTF-8");
             page.loadDataWithBaseURL(ORIGIN,html,"text/html","UTF-8",null);
