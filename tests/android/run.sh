@@ -8,13 +8,39 @@ diagnose(){
 }
 trap diagnose ERR
 adb shell input keyevent 82
-adb install --no-incremental -r build/JabarAsisten.apk
-adb install --no-incremental -r build/check.apk
-adb shell am start -W -n id.jabar.asisten/.MainActivity
+pkg=id.jabar.asisten.stable
+legacy=id.jabar.asisten
+component="$pkg/id.jabar.asisten.MainActivity"
+# A real legacy release with an incompatible debug certificate stays installed.
+curl --retry 3 -fsSL https://github.com/fahrirmadani988-cmyk/Lyra-engine/releases/download/v1.3.0/JabarAsisten.apk -o build/old.apk
+echo '498dcb1305c9ea906b95d5510140e1b5501c60e72442e3eae5204374e64c5f27  build/old.apk' | sha256sum -c -
+adb install --no-incremental build/old.apk
+adb install --no-incremental build/baseline.apk
+adb install --no-incremental build/check.apk
+adb shell am start -W -n "$component"
 sleep 4
-adb shell pidof id.jabar.asisten
+adb shell pidof "$pkg"
 for phase in choose restore; do
-  adb shell am force-stop id.jabar.asisten
+  adb shell am force-stop "$pkg"
+  if [[ $phase = restore ]]; then
+    adb install --no-incremental -r build/test.apk
+  fi
   adb shell am instrument -w -e phase "$phase" id.jabar.asisten.check/.Check | tee "build/$phase.log"
   grep -F "status=JABAR_OK" "build/$phase.log"
 done
+echo "Update kept app preferences"
+adb uninstall id.jabar.asisten.check
+adb uninstall "$pkg"
+# Now exercise the exact signed APK to be published.
+adb install --no-incremental distribution/JabarAsisten.apk
+adb shell am start -W -n "$component"
+sleep 4
+adb shell pidof "$pkg"
+adb shell pm path "$legacy" | grep -F 'package:'
+echo "Legacy and release APK coexist"
+adb install --no-incremental -r distribution/JabarAsisten.apk
+adb uninstall "$pkg"
+if adb shell pm list packages | tr -d '\r' | grep -Fx "package:$pkg"; then exit 1; fi
+adb shell pm path "$legacy" | grep -F 'package:'
+adb uninstall "$legacy"
+echo "Release uninstall verified"

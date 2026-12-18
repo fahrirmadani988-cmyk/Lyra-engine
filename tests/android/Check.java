@@ -47,6 +47,10 @@ public final class Check extends Instrumentation {
                 if(!"forest".equals(prefs.getString("theme",null)))throw new AssertionError("Choice not saved");
             }else{
                 until("!document.getElementById('setup').hidden");
+                until("!document.getElementById('oldFound').hidden");
+                js("document.getElementById('oldFound').click()");
+                until("!document.getElementById('manage').hidden && !document.getElementById('legacySection').hidden");
+                js("document.querySelector('#manage [data-back]').click()");
                 js("document.querySelector('#setup .primary').click();document.querySelector('[data-page=settings]').click();document.querySelector('[data-page=themes]').click()");
                 for(String choice:new String[]{"dawn","oled","glass","forest"}){
                     js("document.querySelector('[data-theme="+choice+"]').click()");

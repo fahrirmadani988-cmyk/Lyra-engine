@@ -163,6 +163,15 @@ body.covered>header,body.covered>main,body.covered>footer{visibility:hidden}
 [data-look] .mark,[data-look] .speaker,[data-look] h3,[data-look] .suggest svg:first-child,[data-look] .option svg:first-child{color:var(--ice)}
 [data-look] #date,[data-look] #target{color:var(--ink)}
 [data-look] textarea::placeholder{color:var(--muted)}
+#manage .group{margin:12px 0 16px}
+#manage h3{line-height:1.5}
+#manage .note{margin-bottom:12px}
+#manage b{font-weight:600}
+#legacySection{margin-bottom:26px}
+#manage .option small{overflow-wrap:anywhere}
+#oldFound{margin-top:16px;padding:13px 14px;gap:10px;text-align:left;color:var(--ink);border-radius:18px;background:var(--panel);border:1px solid var(--line)}
+#oldFound span{flex:1;font-size:14px;font-weight:600}
+#oldFound small{margin-top:3px}
 </style>
 <canvas id="vista" aria-hidden="true"></canvas>
 <header>
@@ -197,6 +206,7 @@ body.covered>header,body.covered>main,body.covered>footer{visibility:hidden}
 <section hidden class="sheet" id="setup">
 <h2>Kenalkan, aku Jabar.</h2>
 <p>Jadikan Jabar asisten utama di HP-mu. Kamu bisa mengubah pilihan ini kapan saja.</p>
+<button id="oldFound" data-page="manage" data-icon="phone" hidden><span>Versi lama masih terpasang<small>Ketuk untuk panduan mencopot versi lama.</small></span></button>
 <div class="group">
 <button class="option" data-action="role" data-icon="float"><span>Asisten bawaan<small id="roleStatus">Pilih Jabar di dialog Android</small></span></button>
 <button class="option" id="roleHelp" data-action="rolesettings" hidden><span>Buka pengaturan asisten Android</span></button>
@@ -247,9 +257,29 @@ body.covered>header,body.covered>main,body.covered>footer{visibility:hidden}
 <button id="systemTheme" class="option" role="switch" aria-checked="false" data-icon="phone"><span>Ikuti sistem<small>Fajar saat terang, Liquid Glass saat gelap.</small></span><i></i></button>
 </div>
 </section>
+<section hidden class="sheet" id="manage">
+<h2>Kelola aplikasi</h2>
+<div id="legacySection" hidden>
+<h3>Jabar lama · ikon biru</h3>
+<p>Jika tombol copot terkunci, lepaskan izin admin Jabar lama terlebih dahulu. Pengaturan dan kunci versi lama tidak pindah otomatis.</p>
+<div class="group">
+<button class="option" data-icon="lock" data-action="adminSettings"><span>1. Buka pengaturan keamanan<small>Cari “Aplikasi admin perangkat”. Pilih Jabar Asisten, lalu nonaktifkan.</small></span></button>
+<button class="option" data-icon="delete" data-action="legacyDetails"><span>2. Buka info versi lama<small>Pilih Copot pemasangan untuk id.jabar.asisten.</small></span></button>
+</div>
+<p class="note">Kamu juga bisa membuka Jabar lama dan mematikan Kunci layar di Pengaturan. Jika HP dikelola organisasi, hubungi pengelola perangkat.</p>
+</div>
+<h3>Jabar saat ini · ikon hijau</h3>
+<p id="thisVersion">Jabar Asisten</p>
+<p class="note">Untuk memperbarui, pasang APK rilis yang lebih baru langsung di atas aplikasi ini. Untuk mencopot, buka info aplikasi dan konfirmasi di Android. Pencopotan menghapus data lokal.</p>
+<div class="group">
+<button class="option" data-action="stopServices" data-icon="stop" id="stopServices" hidden><span>Hentikan layanan<small>Matikan Hai Jabar dan panel mengambang.</small></span></button>
+<button class="option" data-action="appDetails" data-icon="delete"><span>Copot versi ini<small>Buka info aplikasi id.jabar.asisten.stable.</small></span></button>
+</div>
+</section>
 <section hidden class="sheet" id="settings">
 <h2>Pengaturan</h2>
 <div class="group">
+<button class="option" data-page="manage" data-icon="phone"><span>Kelola aplikasi<small id="manageHint">Pembaruan dan pencopotan</small></span></button>
 <button class="option" data-page="themes" data-icon="palette"><span>Tema aplikasi<small id="themeLabel">Liquid Glass</small></span></button>
 <button class="option" data-page="setup" data-icon="float"><span>Asisten & profil pribadi<small id="roleHint">Siapkan asisten bawaan dan kode aktivasi</small></span></button>
 </div>
@@ -262,7 +292,6 @@ body.covered>header,body.covered>main,body.covered>footer{visibility:hidden}
 <button class="option" data-page="media" data-icon="music"><span>Kontrol latar belakang<small>Pemutar, mode senyap, dan panel mini</small></span></button>
 <button class="option" data-switch="wake" data-icon="mic"><span>Hai Jabar<small id="wakeHint">Dengarkan panggilan suara di perangkat.</small></span></button>
 <button class="option" data-switch="float" data-icon="float"><span>Panel mengambang<small>Ketuk tombol J untuk kontrol media dan volume.</small></span></button>
-<button class="option" data-switch="admin" data-icon="lock"><span>Kunci layar<small>Izinkan Jabar mengunci HP lewat perintah. Matikan sebelum mencopot aplikasi.</small></span></button>
 <button class="option" data-page="security" data-icon="shield"><span>Pemindaian folder</span></button>
 <button class="option" data-page="commands" data-icon="plus"><span>Daftar perintah</span></button>
 </div><h3>Privasi</h3><p class="note">Mikrofon sekali pakai menggunakan layanan suara Android yang mungkin mengirim audio ke penyedia. Hai Jabar mengutamakan pengenal lokal. Jika memakai pengenal sistem, penyedia mungkin memproses audio lewat internet. Saat layar terkunci, tanyakan jam atau buka kunci untuk melanjutkan. Kontrol perangkat diproses di HP. Ketuk notifikasi jika suatu tindakan memerlukan layar atau akses obrolan.</p>
@@ -526,9 +555,9 @@ function append(mine,text,source,action){
  play.onclick=()=>bridge('read',text.slice(0,4000));label.appendChild(play);line.appendChild(label)
  }
  line.appendChild(document.createTextNode(text))
- if(action){
- const link=document.createElement('button');link.className='link';link.textContent=action==='chat'?'Atur profil pribadi':'Atur izin layar'
- link.onclick=()=>action==='chat'?page('setup'):bridge(action);line.appendChild(link)
+ if(action==='chat'){
+ const link=document.createElement('button');link.className='link';link.textContent='Atur profil pribadi'
+ link.onclick=()=>page('setup');line.appendChild(link)
  }
  lines.appendChild(line);scroll()
 }
@@ -539,10 +568,15 @@ window.receive=(type,...args)=>{
  const [a,b,c]=args
  if(type==='sessions')sessions(JSON.parse(a),b==='true',c)
  if(type==='control')$('#outcome').textContent=a
+ if(type==='version')$('#thisVersion').textContent='Jabar Asisten '+a
  if(type==='theme')chooseTheme(a,b)
  if(type==='assist'){closePages();page('invoke')}
  if(type==='roleHelp')$('#roleHelp').hidden=false
  if(type==='state'){
+ const legacy=args[5]==='true'
+ $('#oldFound').hidden=$('#legacySection').hidden=!legacy
+ $('#manageHint').textContent=legacy?'Copot versi lama atau kelola versi ini':'Pembaruan dan pencopotan'
+ $('#stopServices').hidden=args[3]!=='true'&&args[4]!=='true'
  const active=args[4]==='true',role=args[8]==='true',supported=args[6]==='true',linked=a==='true'&&b==='true'
  $('#roleStatus').textContent=role?'Jabar sudah menjadi asisten bawaan':'Pilih Jabar di dialog Android'
  $('#roleStatus').classList.toggle('done',role)
@@ -572,7 +606,7 @@ window.receive=(type,...args)=>{
  $('#audioDemo').dataset.action=playing?'stop':'preview'
  $('#audioDemo b').textContent=playing?'Hentikan suara':'Dengar sapaan Jabar'
  $('#audioDemo svg').outerHTML=icon(playing?'stop':'audio')
- ;['speak','float','wake','admin'].forEach((key,i)=>check($('[data-switch="'+key+'"]'),args[i+2]==='true'))
+ ;['speak','float','wake'].forEach((key,i)=>check($('[data-switch="'+key+'"]'),args[i+2]==='true'))
  }
  if(type==='user')append(true,a)
  if(type==='busy'){busy=true;$('#loading').hidden=false;update();scroll()}
@@ -590,7 +624,7 @@ window.receive=(type,...args)=>{
 all('.sheet').forEach(s=>{
  s.insertAdjacentHTML('afterbegin','<div class="bar"><button class="circle" data-back aria-label="Kembali">'+icon('back')+'</button><b>Jabar Asisten</b></div>')
 })
-;['Jeda musik','Lanjutkan musik','Lagu berikutnya','Lagu sebelumnya','Jam berapa sekarang?','Cek baterai','Buka kamera','Buka WhatsApp','Buka WiFi','Buka kalkulator','Nyalakan senter','Matikan senter','Naikkan volume','Turunkan volume','Atur timer 5 menit','Arah ke Bandung','Kunci layar','Pindai folder'].forEach(t=>{
+;['Jeda musik','Lanjutkan musik','Lagu berikutnya','Lagu sebelumnya','Jam berapa sekarang?','Cek baterai','Buka kamera','Buka WhatsApp','Buka WiFi','Buka kalkulator','Nyalakan senter','Matikan senter','Naikkan volume','Turunkan volume','Atur timer 5 menit','Arah ke Bandung','Pindai folder'].forEach(t=>{
  const el=document.createElement('button');el.className='suggest';el.dataset.ask=t;el.innerHTML='<span>'+t+'</span>';$('#examples').appendChild(el)
 })
 all('[data-icon]').forEach(e=>e.insertAdjacentHTML('afterbegin',icon(e.dataset.icon)))

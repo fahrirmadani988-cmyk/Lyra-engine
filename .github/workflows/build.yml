@@ -11,7 +11,9 @@ jobs:
   package:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -22,31 +24,29 @@ jobs:
           javac --release 8 -d build/tests android/src/id/jabar/asisten/{Commands,Preferences}.java tests/{Commands,Preferences}Test.java
           java -cp build/tests id.jabar.asisten.PreferencesTest
           java -cp build/tests id.jabar.asisten.CommandsTest
-      - name: Assemble and verify
+      - name: Check pinned signer and rebuild the APK
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
-          bash tools/android.sh
-          unzip -p build/JabarAsisten.apk assets/index.html | cmp - ui/index.html
-          unzip -p build/JabarAsisten.apk assets/hashes.txt | cmp - android/hashes.txt
-          unzip -p build/JabarAsisten.apk assets/greeting.mp3 | cmp - android/greeting.mp3
-          unzip -p build/JabarAsisten.apk assets/profile.bin | cmp - android/profile.bin
-          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump xmltree build/JabarAsisten.apk --file AndroidManifest.xml > build/tree.txt
-          grep -F "android.intent.action.ASSIST" build/tree.txt
-          grep -F "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" build/tree.txt
-          if grep -Fq "android.permission.BIND_ACCESSIBILITY_SERVICE" build/tree.txt; then exit 1; fi
-          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging build/JabarAsisten.apk > build/manifest.txt
-          grep -F "application-label:'Jabar Asisten'" build/manifest.txt
-          grep -F "package: name='id.jabar.asisten'" build/manifest.txt
-      - name: Test install and theme persistence on Android 11
+          export ECJ="$RUNNER_TEMP/ecj.jar"
+          curl -fsSL --retry 3 https://repo.maven.apache.org/maven2/org/eclipse/jdt/ecj/3.39.0/ecj-3.39.0.jar -o "$ECJ"
+          echo "01f5a92ac19bb2b3bf85e295a68f2c73c264369109158b566ce9b490af982948  $ECJ" | sha256sum -c -
+          bash tools/android.sh --test
+          bash tools/verify-release.sh distribution/JabarAsisten.apk build/test.apk
+          if [[ $GITHUB_REF == refs/tags/v* ]]; then
+            python3 tools/check-version.py "$GITHUB_REF_NAME"
+          fi
+      - name: Test side-by-side installation, update and removal on Android 11
         if: github.ref == 'refs/heads/main'
         timeout-minutes: 10
         run: |
+          export ECJ="$RUNNER_TEMP/ecj.jar"
+          bash tools/android.sh --test-baseline
           bash tests/android/build.sh
           bash tests/android/emulator.sh
       - uses: actions/upload-artifact@v4
         with:
           name: JabarAsisten-Android
-          path: build/JabarAsisten.apk
+          path: distribution/JabarAsisten.apk
           if-no-files-found: error
   release:
     if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
@@ -67,5 +67,5 @@ jobs:
           sha256sum JabarAsisten.apk > SHA256SUMS.txt
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Jabar Asisten $GITHUB_REF_NAME" \
-            --notes "APK uji untuk Android 8+. Hai Jabar mulai Android 11 dengan pengenal suara yang kompatibel. Layanan sistem bisa memproses audio lewat internet. Pilih Liquid Glass, Fajar, Rimba, AMOLED atau Ikuti sistem dari Pengaturan → Tema aplikasi. Gunakan profil pribadi atau masukkan kunci sendiri. Jika versi sebelumnya terpasang, nonaktifkan hak admin Jabar dan copot versi lama sebelum memasang karena tanda tangan debug berbeda." \
+            --notes "Jabar Asisten memakai identitas dan sertifikat tetap mulai v1.4.0. Pasang langsung meski versi lama masih ada. Untuk mencopot versi lama, buka Pengaturan → Kelola aplikasi dan nonaktifkan Jabar lama di Aplikasi admin perangkat. Ikon baru berwarna hijau. Versi ini tidak meminta hak admin dan tidak mengunci layar lewat suara. Pengaturan versi lama perlu diatur ulang sekali." \
             JabarAsisten.apk SHA256SUMS.txt

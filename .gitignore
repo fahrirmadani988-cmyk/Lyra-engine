@@ -11,3 +11,7 @@
 .DS_Store
 /output/
 /packages/
+*.p12
+*.pem
+*.pass
+!/distribution/JabarAsisten.apk

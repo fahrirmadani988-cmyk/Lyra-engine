@@ -1,7 +1,6 @@
 package id.jabar.asisten;
 
 import android.app.*;
-import android.app.admin.DevicePolicyManager;
 import android.content.*;
 import android.content.pm.*;
 import android.content.res.Configuration;
@@ -34,8 +33,6 @@ public class MainActivity extends Activity {
     private final ExecutorService workers=Executors.newFixedThreadPool(3);
     private static final String MIC="android.permission.RECORD_AUDIO",NOTIFY="android.permission.POST_NOTIFICATIONS";
     private static final String ORIGIN="https://jabar.invalid/";
-    private DevicePolicyManager policy;
-    private ComponentName admin;
     private String permissionAction="";
     private boolean restoreChecked,assistInvocation;
     private String pendingToken;
@@ -61,8 +58,6 @@ public class MainActivity extends Activity {
         assistInvocation=Intent.ACTION_ASSIST.equals(getIntent().getAction());
         api=new OpenRouter(this);
         prefs=getSharedPreferences("options",0);
-        policy=getSystemService(DevicePolicyManager.class);
-        admin=new ComponentName(this,LockAdmin.class);
         tts=new TextToSpeech(this,status->{
             if(status==0 && tts!=null){
                 ready=tts.setLanguage(Locale.forLanguageTag("id-ID"))>=0;
@@ -119,8 +114,9 @@ public class MainActivity extends Activity {
     private void state(){
         String voiceMode=Companion.voiceMode(this);
         event("theme",Appearance.choice(this),Appearance.active(this));
+        event("version",Installations.version(this));
         event("state",""+api.has("chat"),""+api.has("voice"),""+prefs.getBoolean("speak",true),
-            ""+Companion.floating,""+Companion.wake,""+policy.isAdminActive(admin),""+!"none".equals(voiceMode),""+speaking,
+            ""+Companion.floating,""+Companion.wake,""+Installations.hasLegacy(this),""+!"none".equals(voiceMode),""+speaking,
             ""+Assistant.selected(this),""+prefs.getBoolean("introSeen",false),""+Companion.retrying,""+prefs.getBoolean("quiet",true),voiceMode);
     }
     private void mediaList(){
@@ -190,13 +186,11 @@ public class MainActivity extends Activity {
             case "preview":greeting();break;
             case "mic":if(!busy)enable("mic");break;
             case "chat":case "voice":keyDialog(action);break;
-            case "admin":
-                if(policy.isAdminActive(admin)){
-                    confirm("Nonaktifkan kunci layar?","Jabar tidak akan bisa mengunci HP lagi.","Nonaktifkan",()->{policy.removeActiveAdmin(admin);page.postDelayed(()->state(),600);});
-                }else startActivity(new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
-                    .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN,admin)
-                    .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION,"Hanya untuk perintah “kunci layar”."));
-                break;
+            case "adminSettings":Installations.adminSettings(this);break;
+            case "legacyDetails":Installations.details(this,true);break;
+            case "appDetails":Installations.details(this,false);break;
+            case "stopServices":
+                stopAudio();Companion.change(this,false,false);state();break;
             case "float":
                 if(Companion.floating)Companion.change(this,false,Companion.wake);
                 else confirm("Tombol mengambang","Geser tombol di atas aplikasi lain. Ketuk untuk kontrol media dan volume tanpa pindah aplikasi. Hentikan lewat notifikasi.","Lanjut",()->enable("float"));
@@ -338,8 +332,7 @@ public class MainActivity extends Activity {
                 case "play":case "pause":case "toggle":case "next":case "previous":case "volume":
                     event("reply",DeviceActions.run(this,cmd[0],arg),"Perangkat");return;
                 case "lock":
-                    if(!policy.isAdminActive(admin)){event("reply","Aktifkan Kunci layar di Pengaturan terlebih dahulu.","Izin diperlukan","admin");return;}
-                    policy.lockNow();event("reply","Layar dikunci.","Perangkat");return;
+                    event("reply","Versi ini tidak meminta hak admin. Gunakan tombol daya HP untuk mengunci layar.","Perangkat");return;
                 case "timer":
                     startActivity(new Intent(AlarmClock.ACTION_SET_TIMER).putExtra(AlarmClock.EXTRA_LENGTH,Integer.parseInt(arg)).putExtra(AlarmClock.EXTRA_SKIP_UI,false));
                     event("reply","Periksa durasi di aplikasi Jam.","Perangkat");return;
